@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b4966">
   <title>复行智伴｜居家康复训练助手</title>
-  <meta name="description" content="面向膝关节术后与运动损伤恢复期用户的居家康复训练原型。">
+  <meta name="description" content="复行智伴是郝睿康独立开发的居家康复训练辅助项目，提供训练记录、状态自评和趋势展示的交互演示。">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b4966'/%3E%3Cpath d='M18 32h10l5-13 7 27 5-14h6' fill='none' stroke='%23a9f2d0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
     :root{--ink:#102d3a;--navy:#0b4966;--blue:#0e7290;--mint:#70d9b2;--pale:#eaf8f3;--paper:#f5f8f8;--white:#fff;--line:#d9e6e6;--muted:#5f7580;--warn:#d68a18;--danger:#c95353;--shadow:0 20px 60px rgba(13,58,74,.12);font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
@@ -19,10 +19,10 @@
     <nav class="nav" aria-label="主要导航">
       <button class="active" data-view="home">今日训练</button><button data-view="assessment">状态评估</button><button data-view="report">康复报告</button><button data-view="about">项目说明</button>
     </nav>
-    <div class="side-note">参赛作品原型<br>郝睿康 · 南京 · 康复医疗专业</div>
+    <div class="side-note">个人项目<br>郝睿康 · 独立开发</div>
   </aside>
   <main class="main">
-    <header class="top"><div><div class="eyebrow">膝关节康复 · 第 3 周</div><h1 id="pageTitle">早上好，郝睿康</h1><div class="date" id="dateText"></div></div><div class="avatar"><div>训练计划已同步</div><span>郝</span></div></header>
+    <header class="top"><div><div class="eyebrow">膝关节康复训练演示</div><h1 id="pageTitle">今日康复训练</h1><div class="date" id="dateText"></div></div><div class="avatar"><div>演示模式</div><span aria-hidden="true">复</span></div></header>
     <section id="home" class="view active">
       <div class="hero">
         <article class="card today"><span class="badge">● 今日状态适合训练</span><h2>完成 18 分钟基础训练，重点改善膝关节活动度</h2><p>系统已依据昨日疼痛 3 分、疲劳 2 分，下调深蹲幅度并增加热身时长。</p><div class="actions"><button class="primary" id="startTraining">开始今日训练</button><button class="secondary" data-go="assessment">先做状态评估</button></div></article>
@@ -42,19 +42,32 @@
     <section id="report" class="view">
       <div class="report-layout"><article class="card chart"><div class="section-title" style="margin:0 0 12px"><h2>近 7 天恢复趋势</h2><span>综合指数</span></div><div class="chart-bars" id="bars"></div></article><article class="card summary"><div class="eyebrow">康复师摘要</div><h2>进展稳定，活动度改善明显</h2><dl><dt>训练完成率</dt><dd>80%</dd></dl><dl><dt>平均疼痛</dt><dd id="avgPain">3.1 / 10</dd></dl><dl><dt>屈曲活动度</dt><dd>108°</dd></dl><dl><dt>需关注</dt><dd style="color:#b36a00">静蹲后疲劳</dd></dl><div class="notice">建议下周维持训练频率，在疼痛不增加的前提下，将直腿抬高每组增加 2 次。</div></article></div>
     </section>
-    <section id="about" class="view"><article class="card about"><div class="eyebrow">2026 全国大学生数智链应用大赛</div><h2>让居家康复从“凭感觉”变成可记录、可解释、可调整</h2><p>复行智伴针对院外康复缺少持续指导的问题，把每日自评、训练执行和阶段趋势连接成一条闭环。原型使用可解释的风险分级逻辑，根据疼痛、疲劳和危险症状调整训练强度，并生成面向康复师的简明摘要。</p><h3>技术方案</h3><ul><li>状态输入层：采集疼痛、疲劳、症状与完成度。</li><li>辅助决策层：规则引擎完成风险分级，后续可加入个体化时序预测模型。</li><li>执行反馈层：训练计时、动作节奏提醒与异常中止。</li><li>数据呈现层：恢复指数、趋势图和康复师摘要。</li></ul><h3>创新点</h3><p>聚焦“训练前风险判断”和“训练后动态调整”，让建议带有清晰依据；适配学生个人完成能力，用低成本网页原型验证流程，再逐步接入人体姿态识别。</p><p><strong>作者：</strong>郝睿康　<strong>地区：</strong>南京　<strong>专业：</strong>康复医疗（大一）</p></article></section>
-    <footer class="footer">复行智伴原型 v1.0 · 所有数据均为演示数据 · 不构成医疗建议</footer>
+    <section id="about" class="view">
+      <article class="card about">
+        <div class="eyebrow">郝睿康 · 个人项目</div>
+        <h2>关于复行智伴</h2>
+        <p>复行智伴是我独立开发的居家康复训练辅助项目。我用膝关节康复训练作为演示场景，探索怎样把训练前自评、练习记录和恢复趋势放到同一个工具里。</p>
+        <h3>当前功能</h3>
+        <ul>
+          <li>今日训练：查看示例计划、体验计时计次并记录训练反馈。</li>
+          <li>状态评估：填写疼痛、疲劳及症状，查看规则分级的示例和触发依据。</li>
+          <li>康复报告：查看演示趋势和康复师摘要。</li>
+        </ul>
+        <p>网页预置示例数据，交互记录存储在当前浏览器。训练与评估示例仅供功能体验。</p>
+      </article>
+    </section>
+    <footer class="footer">复行智伴 · 郝睿康独立开发 · 演示数据仅用于体验</footer>
   </main>
 </div>
 <div class="training" id="training"><div class="training-box"><div class="training-top"><div><div class="eyebrow">动作 1 / 4</div><h2 id="exerciseName">坐姿屈膝</h2></div><button id="closeTraining" aria-label="关闭">×</button></div><div class="pose"><div><strong id="repCount">0</strong><span>已完成次数</span><div class="timer" id="timer">00:30</div></div></div><div id="trainStep"><div class="alert">节奏提示：屈膝 2 秒，停留 1 秒，缓慢回到起始位。</div><div class="actions"><button class="primary" id="countRep">完成一次</button><button class="secondary" id="finishEarly">结束并记录</button></div></div><div id="finishStep" class="hidden"><h3>训练完成，记录身体反馈</h3><div class="finish-grid"><div class="field"><label>训练后疼痛 <b><span id="postPainVal">3</span>/10</b></label><input id="postPain" type="range" min="0" max="10" value="3"></div><div class="field"><label>训练后疲劳 <b><span id="postFatigueVal">4</span>/10</b></label><input id="postFatigue" type="range" min="0" max="10" value="4"></div></div><button class="primary" id="saveTraining">保存训练记录</button></div></div></div>
-<div class="toast" id="toast">记录已保存，明日计划已更新</div>
+<div class="toast" id="toast">记录已保存在当前浏览器</div>
 <script>
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
   const state=JSON.parse(localStorage.getItem('fuxing-state')||'{"pain":3,"fatigue":2,"done":4,"score":78,"history":[66,69,68,72,74,76,78]}');
   const labels=['一','二','三','四','五','六','今'];
   function render(){ $('#pain').value=state.pain;$('#fatigue').value=state.fatigue;$('#painVal').textContent=state.pain;$('#fatigueVal').textContent=state.fatigue;$('#painMetric').textContent=state.pain;$('#doneMetric').textContent=Math.min(state.done,5);$('#scoreValue').textContent=state.score;$('#bars').innerHTML=state.history.map((v,i)=>`<div class="bar" style="height:${v}%" title="${v}分"><span>周${labels[i]}</span></div>`).join(''); }
   function save(){localStorage.setItem('fuxing-state',JSON.stringify(state));render()}
-  function go(id){$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));$('#pageTitle').textContent={home:'早上好，郝睿康',assessment:'训练前状态评估',report:'本周康复报告',about:'项目说明'}[id];window.scrollTo({top:0,behavior:'smooth'})}
+  function go(id){$$('.view').forEach(v=>v.classList.toggle('active',v.id===id));$$('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));$('#pageTitle').textContent={home:'今日康复训练',assessment:'训练前状态评估',report:'本周康复报告',about:'项目说明'}[id];window.scrollTo({top:0,behavior:'smooth'})}
   $$('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.view));$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
   $('#dateText').textContent=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(new Date());
   ['pain','fatigue','postPain','postFatigue'].forEach(id=>$('#'+id).oninput=e=>$('#'+id+'Val').textContent=e.target.value);
