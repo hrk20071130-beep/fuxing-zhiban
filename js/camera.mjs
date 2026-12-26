@@ -30,7 +30,7 @@ export function createCamera(video, canvas, onFrame, onState, environment = { lo
     ctx.clearRect(0, 0, canvas.width, canvas.height);
   }
 
-  async function start() {
+  async function start({ facingMode = 'user' } = {}) {
     stop();
     const token = generation;
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -46,7 +46,7 @@ export function createCamera(video, canvas, onFrame, onState, environment = { lo
       phase = '摄像头';
       onState('正在请求摄像头权限…', true);
       const media = await navigator.mediaDevices.getUserMedia({
-        audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
+        audio: false, video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 480 } }
       });
       if (token !== generation) { media.getTracks().forEach(track => track.stop()); return; }
       stream = media;
@@ -90,12 +90,27 @@ export function createCamera(video, canvas, onFrame, onState, environment = { lo
                 ctx.fill();
               }
             }
-            onFrame(points, canvas.width/canvas.height, now);
+            const overlay = onFrame(points, canvas.width/canvas.height, now);
+            if (overlay && points) {
+              const selected = overlay.joints.map(index => points[index]);
+              if (selected.every(point => point && point.visibility >= .65)) {
+                ctx.strokeStyle = overlay.warning ? '#ffc66d' : '#62dfff';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                for (const [index, point] of selected.entries()) {
+                  const x = point.x * canvas.width, y = point.y * canvas.height;
+                  if (index === 0) ctx.moveTo(x, y);
+                  else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+              }
+            }
           } else if (now-lastFrame > 600 && Number.isFinite(lastFrame)) {
             lastFrame = now;
-            onFrame(null, 1, now);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            onFrame(null, 1, now, { stalled: true });
           }
-          request = requestAnimationFrame(frame);
+          if (token === generation) request = requestAnimationFrame(frame);
         } catch {
           stop();
           onState('姿态推理中断。可重新启动摄像头。', false);
@@ -109,7 +124,9 @@ export function createCamera(video, canvas, onFrame, onState, environment = { lo
       stop();
       const message = phase === '模型' ? '姿态模型加载失败。请检查网络及浏览器支持。' :
         error.name === 'NotAllowedError' ? '摄像头权限未获授权。请检查浏览器权限。' :
-        '摄像头启动失败。请检查设备是否可用或被占用。';
+        error.name === 'NotFoundError' ? '没有找到摄像头。请检查设备连接或选择其他镜头。' :
+        error.name === 'NotReadableError' ? '摄像头暂时无法读取。请关闭占用摄像头的应用后重试。' :
+        '摄像头启动失败。请检查设备或换一个镜头。';
       onState(message, false);
     }
   }

@@ -1,10 +1,13 @@
 import { createGuidance } from './guidance.mjs';
-import { createCamera } from './camera.mjs';
-import { createMeasurement, flagLabels, rules } from './measurement.mjs';
+import { createCamera } from './camera.mjs?v=2.0.4';
+import { createMeasurement, flagLabels, rules } from './measurement.mjs?v=2.0.4';
 
 const byId = id => document.getElementById(id);
 const exercise = byId('visionExercise');
 const side = byId('visionSide');
+const facing = byId('visionFacing');
+const calibrate = byId('visionCalibrate');
+const qualityText = byId('visionQuality');
 const stage = byId('cameraStage');
 const status = byId('cameraStatus');
 const feedback = byId('visionFeedback');
@@ -38,6 +41,9 @@ function updateControls() {
   stop.disabled = !active && !session;
   save.disabled = !session?.measurement.stats.frames;
   exercise.disabled = side.disabled = !!session;
+  facing.disabled = active;
+  byId('kneeSetup').hidden = calibrate.hidden = exercise.value !== 'knee';
+  calibrate.disabled = !active || !session?.measurement.stats.frames;
   byId('visionGate').textContent = permitted() ? '今日自评已记录。请遵循专业人员给出的活动范围。' :
     stoppedForSymptoms ? '本页已因身体不适锁定视觉训练。请先寻求专业帮助。' :
     '视觉训练需要今日低风险演示分级。简化分级可使用原有演示，暂停分级会锁定训练。';
@@ -59,6 +65,7 @@ function clearMeasurement() {
   metrics.textContent = '角度 — · 关键点可见性 —';
   lastCycleFeedback = '';
   feedback.textContent = '';
+  qualityText.textContent = '';
   if (speech.checked) window.speechSynthesis?.cancel();
 }
 
@@ -67,18 +74,20 @@ function pauseCamera(message) {
   onState(message, false);
 }
 
-function onFrame(points, aspect, time) {
+function onFrame(points, aspect, time, frameState) {
   if (!visible || !permitted()) {
     pauseCamera('自评状态变化，摄像头已关闭。');
     return;
   }
   const { measurement } = session;
-  const result = measurement.sample(points, aspect, time);
+  const result = measurement.sample(points, aspect, time, frameState?.stalled);
   if (status.textContent !== result.message) status.textContent = result.message;
   const stats = measurement.stats;
-  metrics.textContent = '角度 ' + (result.value === undefined ? '—' : result.value + '°') +
+  metrics.textContent = (session.exercise === 'knee' ? '膝关节内角 ' : '角度 ') + (result.value === undefined ? '—' : result.value + '°') +
     ' · 关键点可见性 ' + (result.visibility === null ? '—' : Math.round(result.visibility*100) + '%') +
     ' · 计次 ' + stats.reps + (result.value === undefined ? '' : ' · 范围 ' + stats.min + '–' + stats.max + '°');
+  qualityText.textContent = '本次可用检测帧 ' + quality(stats) + '%' +
+    (result.trunkChange == null ? '' : ' · 躯干相对参考姿势偏移约 ' + result.trunkChange + '°');
   if (result.value === undefined) {
     lastCycleFeedback = '';
     feedback.textContent = '测量暂不可用。';
@@ -92,19 +101,29 @@ function onFrame(points, aspect, time) {
       cue.voice = window.speechSynthesis.getVoices().find(voice => voice.localService && voice.lang.startsWith('zh'));
       if (cue.voice) window.speechSynthesis.speak(cue);
     }
+  } else if (result.torsoCompensation) {
+    feedback.textContent = '疑似躯干倾斜代偿。请对照坐姿参考。';
   } else if (result.compensation) {
     feedback.textContent = flagLabels.compensation;
   } else {
     feedback.textContent = lastCycleFeedback;
   }
   if (save.disabled) updateControls();
+  if (session.exercise === 'knee' && result.value !== undefined) {
+    return { joints: rules.knee.joints[session.side].slice(0, 3), warning: result.torsoCompensation };
+  }
 }
 
 start.onclick = () => {
   if (!visible || !permitted() || active) return;
   session ??= { exercise: exercise.value, side: side.value, before: currentAssessment(),
     measurement: createMeasurement(rules[exercise.value], side.value) };
-  camera.start();
+  camera.start({ facingMode: facing.value });
+};
+exercise.onchange = updateControls;
+calibrate.onclick = () => {
+  clearMeasurement();
+  status.textContent = '请返回起始坐姿并保持稳定，重新建立参考。';
 };
 pause.onclick = () => pauseCamera('已暂停，摄像头已关闭。');
 
@@ -150,7 +169,12 @@ const selected = () => records.filter(item => item.exercise === byId('reportExer
   item.side === byId('reportSide').value);
 const quality = row => Math.round(100*row.usable/row.frames);
 const range = row => row.usable ? row.max-row.min : null;
-const formatFlags = flags => Object.entries(flagLabels).map(([key, label]) => label + ' ' + flags[key] + ' 次').join(' · ');
+const formatFlags = flags => Object.entries(flagLabels).filter(([key]) => key in flags)
+  .map(([key, label]) => label + ' ' + flags[key] + ' 次').join(' · ');
+const rejectedLabels = { no_pose: '未跟踪', video_stalled: '画面停滞', cropped: '裁切', occluded: '可见性不足', too_small: '距离过远',
+  projection: '投影异常', frontal: '疑似非侧位', geometry: '几何异常', unstable: '画面不稳', setup: '等待坐姿参考' };
+const formatRejected = counts => Object.entries(counts ?? {}).map(([key, count]) =>
+  rejectedLabels[key] + ' ' + count + ' 帧').join(' · ');
 
 function renderReport() {
   const rows = selected();
@@ -164,6 +188,7 @@ function renderReport() {
     '康复师摘要 · ' + last.day + ' · ' + rules[last.exercise].label + ' · ' + (last.side === 'left' ? '左侧' : '右侧') +
     ' · 计次 ' + last.reps + ' · 通过原型规则 ' + (last.reps ? last.clean + '/' + last.reps : '暂无完整周期') +
     ' · 可用帧 ' + quality(last) + '% · ' + formatFlags(last.flags) : '该动作和侧别暂无摄像头记录。';
+  byId('visionRejections').textContent = formatRejected(last?.rejected);
   const history = rows.slice(0,-1).filter(row => row.usable && quality(row) >= 70).slice(-5);
   if (last && last.usable && quality(last) >= 70 && history.length) {
     const average = history.reduce((sum, row) => sum + range(row), 0)/history.length;
@@ -196,10 +221,10 @@ function renderReport() {
 
 byId('reportExercise').onchange = byId('reportSide').onchange = renderReport;
 byId('visionExport').onclick = () => {
-  const heading = '日期,时间UTC,来源,动作,侧别,结束原因,计次,通过原型规则,最小角度,最大角度,可用帧,总检测帧,幅度,速度,可能代偿,训练前疼痛,训练前疲劳';
+  const heading = '日期,时间UTC,来源,动作,侧别,结束原因,计次,通过原型规则,最小角度,最大角度,可用帧,总检测帧,幅度,速度,可能肢段摆动,训练前疼痛,训练前疲劳,疑似躯干代偿,未通过测量原因';
   const lines = selected().map(row => [row.day,row.time,row.source,row.exercise,row.side,row.reason,
     row.reps,row.clean,row.min,row.max,row.usable,row.frames,row.flags.amplitude,row.flags.speed,
-    row.flags.compensation,row.before.pain,row.before.fatigue].join(','));
+    row.flags.compensation,row.before.pain,row.before.fatigue,row.flags.torso ?? '',formatRejected(row.rejected)].join(','));
   const url = URL.createObjectURL(new Blob(['\uFEFF' + [heading,...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;

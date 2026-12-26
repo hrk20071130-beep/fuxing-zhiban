@@ -65,17 +65,21 @@
         <div class="tool-controls">
           <label>动作<select id="visionExercise"><option value="elbow">肘关节屈伸</option><option value="knee">坐位膝关节伸展</option></select></label>
           <label>训练侧<select id="visionSide"><option value="left">左侧</option><option value="right">右侧</option></select></label>
+          <label>镜头<select id="visionFacing"><option value="user">前置／默认</option><option value="environment">后置优先</option></select></label>
           <label id="speechLabel" hidden><span><input type="checkbox" id="visionSpeech"> 语音反馈</span></label>
         </div>
+        <p id="kneeSetup" class="tool-note" hidden>把设备放稳，从训练侧正侧面拍摄，镜头约与膝盖同高。让头部、肩、髋、膝和脚踝入镜。坐稳并让小腿自然下垂，等待读取参考坐姿。</p>
         <div class="camera-stage" id="cameraStage" hidden>
           <video muted playsinline></video><canvas aria-hidden="true"></canvas>
         </div>
         <p id="cameraStatus" role="status">摄像头已关闭。</p>
         <p id="visionMetrics">角度 — · 关键点可见性 —</p>
+        <p id="visionQuality" class="tool-note"></p>
         <p id="visionFeedback" role="status"></p>
         <div class="actions">
           <button id="visionStart" class="primary" disabled>启动摄像头</button>
           <button id="visionPause" class="secondary" disabled>暂停并关闭摄像头</button>
+          <button id="visionCalibrate" class="secondary" hidden disabled>重建坐姿参考</button>
           <button id="visionSave" class="secondary" disabled>结束并保存</button>
           <button id="visionStop" class="secondary" disabled>身体不适，停止训练</button>
           <button class="secondary" data-go="assessment">前往训练前评估</button>
@@ -96,6 +100,7 @@
           <button class="secondary" id="visionExport" disabled>导出视觉记录 CSV</button>
         </div>
         <p id="visionSummary"></p>
+        <p id="visionRejections" class="tool-note"></p>
         <p id="visionTotals"></p>
         <p id="visionBaseline"></p>
         <p class="tool-note">最近 10 条角度区间 · 左端 0°，右端 180°</p>
@@ -126,6 +131,6 @@
 <div class="toast" id="toast" role="status">记录已保存在当前浏览器</div>
 <script src="./js/rules.js?v=2.0.1"></script>
 <script src="./js/app.js?v=2.0.3"></script>
-<script type="module" src="./js/vision.mjs?v=2.0.3"></script>
+<script type="module" src="./js/vision.mjs?v=2.0.4"></script>
 </body>
 </html>

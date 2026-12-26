@@ -1,13 +1,15 @@
 export const rules = {
   elbow: { label: '肘关节屈伸', joints: { left: [11,13,15,23], right: [12,14,16,24] },
     rest: 145, target: 65, direction: -1, minimum: 30 },
-  knee: { label: '坐位膝关节伸展', joints: { left: [23,25,27,11], right: [24,26,28,12] },
+  knee: { seated: true, label: '坐位膝关节伸展', joints: { left: [23,25,27,11], right: [24,26,28,12] },
     rest: 110, target: 155, direction: 1, minimum: 25 }
 };
 // Engineering thresholds for side-view prototype testing. No clinical validation.
 export const limits = { visibility: .65, framingVisibility: .35, margin: .02, segment: .045, stableFrames: 4,
   frameGapMs: 350, maxJump: 35, tooFastMs: 900, compensationDegrees: 25 };
-export const flagLabels = { amplitude: '幅度低于原型参考', speed: '周期过短', compensation: '可能出现上臂或大腿摆动' };
+export const kneeLimits = { sideRatio: .62, thighTilt: 35, torsoEnter: 14, torsoExit: 9,
+  torsoHoldMs: 250, referenceFrames: 4, referenceDrift: 6, limbRatioChange: .30 };
+export const flagLabels = { amplitude: '幅度低于原型参考', speed: '周期过短', compensation: '可能出现上臂或大腿摆动', torso: '疑似躯干倾斜代偿' };
 
 export function angle(a, b, c, aspect = 1) {
   const u = [(a.x - b.x) * aspect, a.y - b.y];
@@ -22,14 +24,15 @@ export function createCounter(rule) {
   let cycle = null;
   return {
     reset() { ready = false; cycle = null; },
-    step(value, time, compensation) {
+    step(value, time, compensation, torsoCompensation = false) {
       const atRest = rule.direction * (value - rule.rest) <= 0;
       if (!ready) { ready = atRest; return null; }
       const excursion = rule.direction * (value - rule.rest);
-      if (!cycle && excursion >= 8) cycle = { started: time, peak: value, compensation: false };
+      if (!cycle && excursion >= 8) cycle = { started: time, peak: value, compensation: false, torso: false };
       if (!cycle) return null;
       if (rule.direction * (value - cycle.peak) > 0) cycle.peak = value;
       cycle.compensation ||= compensation;
+      cycle.torso ||= torsoCompensation;
       if (!atRest) return null;
       const ended = cycle;
       cycle = null;
@@ -38,62 +41,120 @@ export function createCounter(rule) {
       if (rule.direction * (ended.peak - rule.target) < 0) flags.push('amplitude');
       if (time - ended.started < limits.tooFastMs) flags.push('speed');
       if (ended.compensation) flags.push('compensation');
+      if (ended.torso) flags.push('torso');
       return { flags };
     }
   };
 }
 
+const degrees = radians => radians * 180 / Math.PI;
+function angularDifference(a, b) {
+  const difference = a - b;
+  return Math.abs(degrees(Math.atan2(Math.sin(difference), Math.cos(difference))));
+}
+
 export function createMeasurement(rule, side) {
   const counter = createCounter(rule);
   const stats = { frames: 0, usable: 0, min: null, max: null, reps: 0, clean: 0,
-    flags: { amplitude: 0, speed: 0, compensation: 0 } };
+    flags: { amplitude: 0, speed: 0, compensation: 0, torso: 0 }, rejected: {} };
   let previous = null;
   let stable = 0;
   let smoothed = null;
   let baseline = null;
+  let reference = [];
+  let torsoSince = null;
+  let torsoCompensation = false;
 
   function interrupt() {
     previous = null;
     stable = 0;
     smoothed = null;
     baseline = null;
+    reference = [];
+    torsoSince = null;
+    torsoCompensation = false;
     counter.reset();
   }
 
-  function sample(landmarks, aspect, time) {
+  function sample(landmarks, aspect, time, stalled = false) {
     stats.frames++;
     const points = rule.joints[side].map(index => landmarks?.[index]);
     const visibility = points.every(point => Number.isFinite(point?.visibility))
       ? Math.min(...points.map(point => point.visibility)) : null;
-    const fail = message => { interrupt(); return { visibility, message }; };
-    if (!landmarks?.length) return fail('未检测到人体。请调整距离、位置或光照。');
-    if (visibility === null || visibility < limits.visibility) return fail('目标关节可见性不足。请移开遮挡并改善光照。');
+    const unavailable = (code, message) => {
+      stats.rejected[code] = (stats.rejected[code] ?? 0) + 1;
+      return { visibility, code, message };
+    };
+    const fail = (code, message) => { interrupt(); return unavailable(code, message); };
+    if (stalled) return fail('video_stalled', '视频画面暂未更新，请检查摄像头或重新启动。');
+    if (!landmarks?.length) return fail('no_pose', '未检测到人体。请让训练者进入画面，避免逆光。');
     const inFrame = point => point && [point.x,point.y].every(value => value >= limits.margin && value <= 1-limits.margin);
     const framing = [landmarks[0], landmarks[side === 'left' ? 27 : 28]];
-    if (framing.some(point => !inFrame(point) || !(point.visibility >= limits.framingVisibility))) {
-      return fail('头部或训练侧脚踝未清晰入镜。请调整距离与光照。');
+    if (framing.some(point => point && !inFrame(point))) {
+      return fail('cropped', '头部或训练侧脚踝超出取景范围。请后移摄像头或重新取景。');
     }
-    if (points.some(point => !inFrame(point))) {
-      return fail('训练所需关节或躯干未完整入镜。请调整取景。');
+    if (points.some(point => point && !inFrame(point))) {
+      return fail('cropped', '训练侧关节或躯干未完整入镜。请后移摄像头或重新取景。');
+    }
+    if (visibility === null || visibility < limits.visibility ||
+        framing.some(point => !(point?.visibility >= limits.framingVisibility))) {
+      return fail('occluded', '训练侧关键点不清楚。请检查左右侧选择、移开椅背或衣物遮挡，并改善照明。');
     }
     const [proximal, joint, distal, torso] = points;
     const length = (a, b) => Math.hypot((a.x-b.x)*aspect, a.y-b.y);
-    if ([length(proximal,joint), length(joint,distal), length(proximal,torso)].some(value => value < limits.segment)) {
-      return fail('关键点距离过近。请靠近摄像头或调整到侧面。');
+    const segments = [length(proximal,joint), length(joint,distal), length(proximal,torso)];
+    if (segments[2] < limits.segment * 2) {
+      return fail('too_small', '人体在画面中太小。请适当靠近摄像头，并保留头部和脚踝。');
+    }
+    if (segments.some(value => value < limits.segment)) {
+      return fail('projection', '关节在画面中重叠。请将摄像头移到训练侧的正侧面。');
+    }
+    if (rule.seated && [[11,12],[23,24]].some(([left, right]) => {
+      const a = landmarks[left], b = landmarks[right];
+      return a?.visibility >= limits.visibility && b?.visibility >= limits.visibility &&
+        inFrame(a) && inFrame(b) && Math.abs(a.x - b.x) * aspect / segments[2] > kneeLimits.sideRatio;
+    })) return fail('frontal', '可能拍到了正面或斜面。请让摄像头从训练侧正侧面拍摄。');
+    const ratio = segments[1] / segments[0];
+    if (rule.seated && baseline && Math.abs(ratio / baseline.ratio - 1) > kneeLimits.limbRatioChange) {
+      return fail('projection', '腿部投影比例变化较大。请固定机位，让小腿在侧面画面内移动。');
     }
     const value = angle(proximal, joint, distal, aspect);
-    if (value === null) return fail('关键点几何关系无效。请调整取景。');
+    if (value === null) return fail('geometry', '关键点几何关系无效。请调整取景。');
     if (previous && (Math.abs(value-previous.value) > limits.maxJump || time-previous.time > limits.frameGapMs)) interrupt();
     previous = { value, time };
     stable++;
     smoothed = smoothed === null ? value : .35 * value + .65 * smoothed;
-    if (stable < limits.stableFrames) return { visibility, message: '等待连续画面稳定。' };
+    if (stable < limits.stableFrames) return unavailable('unstable', '等待连续画面稳定。');
+
     const orientation = Math.atan2(joint.y-proximal.y,(joint.x-proximal.x)*aspect);
-    if (baseline === null && rule.direction * (smoothed-rule.rest) <= 0) baseline = orientation;
-    const difference = orientation - baseline;
-    const compensation = baseline !== null &&
-      Math.abs(Math.atan2(Math.sin(difference), Math.cos(difference))) * 180 / Math.PI > limits.compensationDegrees;
-    const rep = counter.step(smoothed, time, compensation);
+    const trunk = Math.atan2((torso.x-proximal.x)*aspect, proximal.y-torso.y);
+    const atRest = rule.direction * (smoothed-rule.rest) <= 0;
+    if (rule.seated && !baseline) {
+      const thighTilt = Math.abs(degrees(Math.atan2(joint.y-proximal.y, Math.abs(joint.x-proximal.x)*aspect)));
+      if (!atRest || thighTilt > kneeLimits.thighTilt) {
+        reference = [];
+        return unavailable('setup', '请坐稳，让大腿有支撑、小腿自然下垂，短暂停留以建立本次参考姿势。');
+      }
+      const first = reference[0];
+      if (first && (angularDifference(trunk, first.trunk) > kneeLimits.referenceDrift ||
+          angularDifference(orientation, first.orientation) > kneeLimits.referenceDrift ||
+          Math.abs(value - first.value) > kneeLimits.referenceDrift)) reference = [];
+      reference.push({ trunk, orientation, ratio, value });
+      if (reference.length < kneeLimits.referenceFrames) return unavailable('setup', '正在记录本次坐姿参考，请保持不动。');
+      baseline = reference[0];
+    } else if (!baseline && atRest) {
+      baseline = { orientation };
+    }
+    const compensation = !!baseline && angularDifference(orientation, baseline.orientation) > limits.compensationDegrees;
+    const trunkChange = rule.seated ? angularDifference(trunk, baseline.trunk) : null;
+    if (trunkChange >= kneeLimits.torsoEnter) {
+      torsoSince ??= time;
+      torsoCompensation ||= time - torsoSince >= kneeLimits.torsoHoldMs;
+    } else {
+      torsoSince = null;
+      if (trunkChange < kneeLimits.torsoExit) torsoCompensation = false;
+    }
+    const rep = counter.step(smoothed, time, compensation, torsoCompensation);
     const rounded = Math.round(smoothed);
     stats.usable++;
     stats.min = stats.min === null ? rounded : Math.min(stats.min, rounded);
@@ -103,7 +164,8 @@ export function createMeasurement(rule, side) {
       if (!rep.flags.length) stats.clean++;
       for (const flag of rep.flags) stats.flags[flag]++;
     }
-    return { value: rounded, visibility, rep, compensation,
+    return { value: rounded, visibility, rep, compensation, torsoCompensation,
+      trunkChange: trunkChange === null ? null : Math.round(trunkChange),
       message: '测量可用 · 侧面二维角度估算' };
   }
   return { sample, interrupt, stats };
