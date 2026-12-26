@@ -1,11 +1,15 @@
-import { createGuidance } from './guidance.mjs';
+import { createGuidance } from './guidance.mjs?v=2.0.6';
 import { createCamera } from './camera.mjs?v=2.0.4';
-import { createMeasurement, flagLabels, rules } from './measurement.mjs?v=2.0.5';
+import { createMeasurement, flagLabels, rules } from './measurement.mjs?v=2.0.6';
+
+import { createReplay, drawReplay, replayCsv, retainedReplays } from './replay.mjs';
 
 const byId = id => document.getElementById(id);
 const exercise = byId('visionExercise');
 const side = byId('visionSide');
 const facing = byId('visionFacing');
+const saveReplay = byId('saveKneeReplay');
+let replayRows = [];
 const calibrate = byId('visionCalibrate');
 const qualityText = byId('visionQuality');
 const stage = byId('cameraStage');
@@ -42,6 +46,8 @@ function updateControls() {
   save.disabled = !session?.measurement.stats.frames;
   exercise.disabled = side.disabled = !!session;
   facing.disabled = active;
+  byId('replayConsent').hidden = exercise.value !== 'knee';
+  saveReplay.disabled = !!session;
   byId('kneeSetup').hidden = calibrate.hidden = exercise.value !== 'knee';
   calibrate.disabled = !active || !session?.measurement.stats.frames;
   const captureTip = byId('captureTip');
@@ -73,6 +79,7 @@ function clearMeasurement() {
 }
 
 function pauseCamera(message) {
+  session?.replay?.interrupt(performance.now(), 'camera_pause');
   camera.stop();
   onState(message, false);
 }
@@ -84,6 +91,7 @@ function onFrame(points, aspect, time, frameState) {
   }
   const { measurement } = session;
   const result = measurement.sample(points, aspect, time, frameState?.stalled);
+  session.replay?.sample(result, time);
   if (status.textContent !== result.message) status.textContent = result.message;
   const stats = measurement.stats;
   const rule = rules[session.exercise];
@@ -123,11 +131,13 @@ function onFrame(points, aspect, time, frameState) {
 start.onclick = () => {
   if (!visible || !permitted() || active) return;
   session ??= { exercise: exercise.value, side: side.value, before: currentAssessment(),
-    measurement: createMeasurement(rules[exercise.value], side.value) };
+    measurement: createMeasurement(rules[exercise.value], side.value),
+    replay: exercise.value === 'knee' && saveReplay.checked ? createReplay() : null };
   camera.start({ facingMode: facing.value });
 };
 exercise.onchange = updateControls;
 calibrate.onclick = () => {
+  session?.replay?.interrupt(performance.now(), 'recalibration');
   clearMeasurement();
   status.textContent = '请返回起始坐姿并保持稳定，重新建立参考。';
 };
@@ -135,10 +145,14 @@ pause.onclick = () => pauseCamera('已暂停，摄像头已关闭。');
 
 function saveSession(reason) {
   const stats = session?.measurement.stats;
-  pauseCamera('摄像头已关闭。');
+  camera.stop();
+  onState('摄像头已关闭。', false);
   if (!stats?.frames) { session = null; updateControls(); return; }
   records.push({ source: 'camera', day: dateKey(), time: new Date().toISOString(),
-    exercise: session.exercise, side: session.side, before: session.before, reason, ...stats });
+    exercise: session.exercise, side: session.side, before: session.before, reason, ...stats,
+    replay: session.replay?.data });
+  const withReplay = records.filter(row => row.replay);
+  for (const row of withReplay.slice(0, Math.max(0, withReplay.length - retainedReplays))) delete row.replay;
   let persisted = true;
   try { localStorage.setItem(storageKey, JSON.stringify(records)); } catch { persisted = false; }
   session = null;
@@ -187,6 +201,7 @@ const formatRejected = counts => Object.entries(counts ?? {}).map(([key, count])
 function renderReport() {
   const rows = selected();
   const last = rows.at(-1);
+  renderReplayOptions(rows);
   const totals = rows.reduce((sum, row) => ({ reps: sum.reps+row.reps, clean: sum.clean+row.clean }), { reps: 0, clean: 0 });
   const held = byId('reportExercise').value === 'wall-hold';
   byId('visionTotals').textContent = rows.length ?
@@ -230,6 +245,48 @@ function renderReport() {
   }));
 }
 
+function renderReplayOptions(rows) {
+  const panel = byId('kneeReplay');
+  panel.hidden = byId('reportExercise').value !== 'knee';
+  if (panel.hidden) return;
+  replayRows = rows.filter(row => row.replay?.frames.length).reverse();
+  const selector = byId('kneeReplayRecord');
+  selector.replaceChildren(...replayRows.map((row, index) => {
+    const time = new Date(row.time).toLocaleString('zh-CN');
+    return new Option(time + ' · ' + row.reps + ' 次', index);
+  }));
+  byId('kneeReplayTools').hidden = !replayRows.length;
+  displayReplay();
+}
+
+function displayReplay() {
+  const row = replayRows[+byId('kneeReplayRecord').value];
+  const chart = byId('kneeReplayChart');
+  chart.hidden = !row;
+  byId('kneeReplayStatus').textContent = row ?
+    '绿线为二维膝内角，空白为无有效读数，蓝点为完整周期峰值，橙点为疑似躯干倾斜。' +
+    (row.replay.truncated ? ' 本场曲线达到记录上限，后续只保留训练摘要。' : '') :
+    '暂无该侧曲线。下次启动摄像头前，勾选「保存本次坐位伸膝角度曲线」。';
+  byId('kneeReplayPeaks').textContent = row ? (row.replay.peaks.length ?
+    '完整周期峰值：' + row.replay.peaks.map(peak =>
+      (peak.ms/1000).toFixed(1) + ' 秒 ' + peak.angle + '°').join(' · ') : '暂无完整周期峰值。') : '';
+  if (row) drawReplay(chart, row.replay);
+}
+
+function downloadCsv(contents, name) {
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + contents], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+byId('kneeReplayRecord').onchange = displayReplay;
+byId('kneeReplayExport').onclick = () => {
+  const row = replayRows[+byId('kneeReplayRecord').value];
+  if (row) downloadCsv(replayCsv(row.replay, row.side), '复行智伴-坐位伸膝明细.csv');
+};
+
 byId('reportExercise').onchange = byId('reportSide').onchange = renderReport;
 byId('visionExport').onclick = () => {
   const heading = '日期,时间UTC,来源,动作,侧别,结束原因,计次,通过原型规则,最小角度,最大角度,可用帧,总检测帧,幅度,速度,可能肢段摆动,训练前疼痛,训练前疲劳,疑似躯干代偿,未通过测量原因,累计保持秒,最长连续保持秒';
@@ -237,12 +294,7 @@ byId('visionExport').onclick = () => {
     row.reps,row.clean,row.min,row.max,row.usable,row.frames,row.flags.amplitude,row.flags.speed,
     row.flags.compensation,row.before.pain,row.before.fatigue,row.flags.torso ?? '',formatRejected(row.rejected),rules[row.exercise].hold ? seconds(row.holdMs) : '',
     rules[row.exercise].hold ? seconds(row.bestHoldMs) : ''].join(','));
-  const url = URL.createObjectURL(new Blob(['\uFEFF' + [heading,...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = '复行智伴-视觉训练.csv';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadCsv([heading,...lines].join('\r\n'), '复行智伴-视觉训练.csv');
 };
 
 byId('speechLabel').hidden = !window.speechSynthesis;
@@ -257,7 +309,7 @@ const movement = {
 };
 visionLibrary = Object.entries(rules).map(([id, rule]) => ({
   id, name: rule.label, mode: 'vision', visual: rule.hold ? 'AI 姿势计时' : 'AI 摄像头计次',
-  ...movement[id], guidance: id === 'elbow' || id === 'knee' ? () => createGuidance(id) : null
+  ...movement[id], guidance: () => createGuidance(id)
 }));
 for (const select of [exercise, byId('reportExercise')]) {
   for (const [id, rule] of Object.entries(rules)) {
