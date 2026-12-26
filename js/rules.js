@@ -1,10 +1,10 @@
 const RehabRules = (() => {
   const symptoms = ['none', 'swelling', 'lock', 'fall', 'urgent'];
   const exercises = [
-    { id: 'seated-flexion', name: '坐姿屈膝', mode: 'count', target: 10 },
-    { id: 'straight-leg-raise', name: '直腿抬高', mode: 'count', target: 8 },
-    { id: 'wall-hold', name: '靠墙静蹲', mode: 'time', target: 20 },
-    { id: 'ankle-pump', name: '踝泵放松', mode: 'time', target: 30 }
+    { id: 'seated-flexion', description: '坐着时让小腿向后移动，使膝盖弯曲。', name: '坐姿屈膝', mode: 'count', target: 10 },
+    { id: 'straight-leg-raise', description: '抬起整条腿，过程中保持膝盖伸直。', name: '直腿抬高', mode: 'count', target: 8 },
+    { id: 'wall-hold', description: '背靠墙，保持屈髋屈膝的静止姿势。', name: '靠墙静蹲', mode: 'time', target: 20 },
+    { id: 'ankle-pump', description: '交替将脚尖朝向小腿和远离小腿。', name: '踝泵放松', mode: 'time', target: 30 }
   ];
   const outcomes = {
     high: { label: '暂停训练', detail: '按演示规则，今天的训练入口已暂停。', items: [] },

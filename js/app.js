@@ -96,22 +96,27 @@
       '已完成 ' + done + ' / ' + goal + ' 次' + (done >= goal ? '，目标已达成。' : '。'));
   }
 
+  let visionLibrary = [];
   function renderLibrary() {
     const filter = $('#libraryFilter').value;
-    const items = exercises.filter(exercise =>
+    const items = [...exercises, ...visionLibrary].filter(exercise =>
       filter === 'all' || filter === exercise.mode || (filter === 'favorite' && state.favorites.includes(exercise.id))
     );
     const container = $('#libraryItems');
     const focused = document.activeElement?.dataset.favorite;
     container.innerHTML = items.map(exercise => {
       const favorite = state.favorites.includes(exercise.id);
-      const target = exercise.target + (exercise.mode === 'count' ? ' 次' : ' 秒');
-      return '<article class="library-item"><h3>' + exercise.name + '</h3><p>' +
-        (exercise.mode === 'count' ? '计次演示' : '计时演示') + ' · ' + target + '</p>' +
+      const mode = exercise.mode === 'vision' ? '摄像头计次' :
+        (exercise.mode === 'count' ? '演示计次 · ' + exercise.target + ' 次' : '演示计时 · ' + exercise.target + ' 秒');
+      const open = exercise.mode === 'vision' ?
+        '<button type="button" class="secondary" data-vision-exercise="' + exercise.id + '">打开视觉训练</button>' : '';
+      return '<article class="library-item"><h3>' + exercise.name + '</h3><p>' + mode +
+        '</p><p>' + exercise.description + '</p>' + open +
         '<button type="button" class="secondary" data-favorite="' + exercise.id + '" aria-label="收藏 ' +
         exercise.name + '" aria-pressed="' + favorite + '">' + (favorite ? '已收藏' : '收藏') + '</button></article>';
     }).join('');
     $('#libraryEmpty').hidden = items.length > 0;
+    if (!items.length) showText('libraryEmptyText', filter === 'favorite' ? '还没有收藏。可以先浏览全部动作。' : '此分类暂无动作。');
     if (focused) (container.querySelector('[data-favorite="' + focused + '"]') || $('#libraryFilter')).focus();
   }
 
@@ -179,7 +184,19 @@
     if (!save()) showText('goalText', $('#goalText').textContent + ' 当前浏览器无法持久保存。');
   };
   $('#libraryFilter').onchange = renderLibrary;
+  $('#libraryReset').onclick = () => {
+    $('#libraryFilter').value = 'all';
+    renderLibrary();
+    $('#libraryFilter').focus();
+  };
   $('#libraryItems').onclick = event => {
+    const visualButton = event.target.closest('button[data-vision-exercise]');
+    if (visualButton) {
+      const selector = $('#visionExercise');
+      if (!selector.disabled) selector.value = visualButton.dataset.visionExercise;
+      go('vision');
+      return;
+    }
     const button = event.target.closest('button[data-favorite]');
     if (!button) return;
     const id = button.dataset.favorite;
@@ -370,5 +387,6 @@
       annotations: { readOnlyHint: false }
     });
   }
-  render();
+  if (new URLSearchParams(location.search).get('view') === 'library') go('library');
+  else render();
   registerWebMCP();

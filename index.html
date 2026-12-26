@@ -47,15 +47,15 @@
     </section>
     <section id="library" class="view">
       <article class="card panel tool-panel">
-        <h2>浏览演示动作</h2>
-        <p class="tool-note">按演示方式筛选，收藏常看的动作。收藏会保存在当前浏览器。</p>
+        <h2>浏览动作</h2>
+        <p class="tool-note">动作卡片标明演示计次、演示计时或摄像头计次。收藏会保存在当前浏览器。</p>
         <div class="tool-controls">
           <label for="libraryFilter">显示<select id="libraryFilter">
-            <option value="all">全部动作</option><option value="count">计次动作</option><option value="time">计时动作</option><option value="favorite">我的收藏</option>
+            <option value="all">全部动作</option><option value="count">计次动作</option><option value="time">计时动作</option><option value="vision" id="visionFilter" hidden>AI 视觉动作</option><option value="favorite">我的收藏</option>
           </select></label>
         </div>
         <div class="tool-grid" id="libraryItems"></div>
-        <p id="libraryEmpty" hidden>当前筛选下没有动作。</p>
+        <div id="libraryEmpty" hidden><p id="libraryEmptyText"></p><button class="secondary" id="libraryReset" type="button">查看全部动作</button></div>
       </article>
     </section>
     <section id="vision" class="view">
@@ -141,8 +141,8 @@
 </div>
 <div class="training" id="training"><div class="training-box" role="dialog" aria-modal="true" aria-labelledby="exerciseName"><div class="training-top"><div><div class="eyebrow" id="exerciseProgress"></div><h2 id="exerciseName">坐姿屈膝</h2></div><button id="closeTraining" aria-label="保存进度并关闭">×</button></div><div class="pose"><div><strong id="repCount">0</strong><span id="counterLabel">已完成次数</span><div class="timer" id="timer">00:30</div></div></div><div id="trainStep"><div class="alert" id="exercisePrompt"></div><div class="actions"><button class="primary" id="countRep">完成一次</button><button class="secondary" id="finishEarly">提前结束</button></div></div><div id="finishStep" class="hidden"><h3 id="finishTitle">记录训练反馈</h3><div class="finish-grid"><div class="field"><label>训练后疼痛 <b><span id="postPainVal">3</span>/10</b></label><input id="postPain" type="range" min="0" max="10" value="3"></div><div class="field"><label>训练后疲劳 <b><span id="postFatigueVal">4</span>/10</b></label><input id="postFatigue" type="range" min="0" max="10" value="4"></div></div><button class="primary" id="saveTraining">保存训练记录</button></div></div></div>
 <div class="toast" id="toast" role="status">记录已保存在当前浏览器</div>
-<script src="./js/rules.js"></script>
-<script src="./js/app.js"></script>
-<script type="module" src="./js/vision.mjs"></script>
+<script src="./js/rules.js?v=2.0.1"></script>
+<script src="./js/app.js?v=2.0.1"></script>
+<script type="module" src="./js/vision.mjs?v=2.0.1"></script>
 </body>
 </html>

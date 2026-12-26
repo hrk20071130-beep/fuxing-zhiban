@@ -209,6 +209,15 @@ byId('visionExport').onclick = () => {
 
 byId('speechLabel').hidden = !window.speechSynthesis;
 byId('visionNav').hidden = false;
+const movement = {
+  elbow: '通过肩、肘、腕关键点记录肘部弯曲和伸直。',
+  knee: '通过髋、膝、踝关键点记录坐位时小腿抬起和放下。'
+};
+visionLibrary = Object.entries(rules).map(([id, rule]) => ({
+  id, name: rule.label, mode: 'vision', description: movement[id]
+}));
+byId('visionFilter').hidden = false;
+renderLibrary();
 byId('visionReport').hidden = false;
 updateControls();
 renderReport();
