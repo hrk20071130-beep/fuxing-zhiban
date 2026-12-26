@@ -1,0 +1,201 @@
+import { createCamera } from './camera.mjs';
+import { createMeasurement, flagLabels, rules } from './measurement.mjs';
+
+const byId = id => document.getElementById(id);
+const exercise = byId('visionExercise');
+const side = byId('visionSide');
+const stage = byId('cameraStage');
+const status = byId('cameraStatus');
+const feedback = byId('visionFeedback');
+const metrics = byId('visionMetrics');
+const speech = byId('visionSpeech');
+const start = byId('visionStart');
+const pause = byId('visionPause');
+const save = byId('visionSave');
+const stop = byId('visionStop');
+const storageKey = 'fuxing-vision-v2';
+let records = [];
+try {
+  const stored = JSON.parse(localStorage.getItem(storageKey));
+  if (Array.isArray(stored)) records = stored;
+} catch { /* Storage may be unavailable. */ }
+
+let session;
+let active = false;
+let visible = false;
+let stoppedForSymptoms = false;
+const permitted = () => currentAssessment()?.band === 'low' && !stoppedForSymptoms;
+const camera = createCamera(stage.querySelector('video'), stage.querySelector('canvas'), onFrame, onState);
+
+function updateControls() {
+  start.disabled = !permitted() || active;
+  pause.disabled = !active;
+  stop.disabled = !active && !session;
+  save.disabled = !session?.measurement.stats.frames;
+  exercise.disabled = side.disabled = !!session;
+  byId('visionGate').textContent = permitted() ? '今日自评已记录。请遵循专业人员给出的活动范围。' :
+    stoppedForSymptoms ? '本页已因身体不适锁定视觉训练。请先寻求专业帮助。' :
+    '视觉训练需要今日低风险演示分级。简化分级可使用原有演示，暂停分级会锁定训练。';
+}
+
+function onState(message, running) {
+  active = running;
+  status.textContent = message;
+  stage.hidden = !running;
+  if (!running) clearMeasurement();
+  updateControls();
+}
+
+function clearMeasurement() {
+  session?.measurement.interrupt();
+  metrics.textContent = '角度 — · 关键点可见性 —';
+  feedback.textContent = '';
+  if (speech.checked) window.speechSynthesis?.cancel();
+}
+
+function pauseCamera(message) {
+  camera.stop();
+  onState(message, false);
+}
+
+function onFrame(points, aspect, time) {
+  if (!visible || !permitted()) {
+    pauseCamera('自评状态变化，摄像头已关闭。');
+    return;
+  }
+  const { measurement } = session;
+  const result = measurement.sample(points, aspect, time);
+  if (status.textContent !== result.message) status.textContent = result.message;
+  const stats = measurement.stats;
+  metrics.textContent = '角度 ' + (result.value === undefined ? '—' : result.value + '°') +
+    ' · 关键点可见性 ' + (result.visibility === null ? '—' : Math.round(result.visibility*100) + '%') +
+    ' · 计次 ' + stats.reps + (result.value === undefined ? '' : ' · 范围 ' + stats.min + '–' + stats.max + '°');
+  if (result.value === undefined) {
+    feedback.textContent = '测量暂不可用。';
+    if (speech.checked) window.speechSynthesis?.cancel();
+  } else if (result.rep) {
+    feedback.textContent = result.rep.flags.map(key => flagLabels[key]).join('、') || '本次动作周期通过原型规则。';
+    if (speech.checked && !window.speechSynthesis.speaking) {
+      const cue = new SpeechSynthesisUtterance(feedback.textContent);
+      cue.lang = 'zh-CN';
+      cue.voice = window.speechSynthesis.getVoices().find(voice => voice.localService && voice.lang.startsWith('zh'));
+      if (cue.voice) window.speechSynthesis.speak(cue);
+    }
+  } else if (result.compensation) {
+    feedback.textContent = flagLabels.compensation;
+  } else {
+    feedback.textContent = '';
+  }
+  if (save.disabled) updateControls();
+}
+
+start.onclick = () => {
+  if (!visible || !permitted() || active) return;
+  session ??= { exercise: exercise.value, side: side.value, before: currentAssessment(),
+    measurement: createMeasurement(rules[exercise.value], side.value) };
+  camera.start();
+};
+pause.onclick = () => {
+  pauseCamera('已暂停，摄像头已关闭。');
+  if (session && !session.measurement.stats.frames) { session = null; updateControls(); }
+};
+
+function saveSession(reason) {
+  const stats = session?.measurement.stats;
+  pauseCamera('摄像头已关闭。');
+  if (!stats?.frames) { session = null; updateControls(); return; }
+  records.push({ source: 'camera', day: dateKey(), time: new Date().toISOString(),
+    exercise: session.exercise, side: session.side, before: session.before, reason, ...stats });
+  let persisted = true;
+  try { localStorage.setItem(storageKey, JSON.stringify(records)); } catch { persisted = false; }
+  session = null;
+  status.textContent = persisted ? '视觉训练摘要已保存。' : '浏览器存储不可用，摘要可在本页报告中导出。';
+  updateControls();
+  renderReport();
+}
+
+save.onclick = () => saveSession('finished');
+stop.onclick = () => {
+  stoppedForSymptoms = true;
+  saveSession('symptoms');
+  status.textContent = '已停止训练。请联系医生或康复专业人员。若出现突发持续胸痛，或胸痛伴呼吸困难或濒晕，请联系当地急救服务。';
+};
+
+document.addEventListener('rehab:navigate', event => {
+  visible = event.detail === 'vision';
+  if (!visible && session) saveSession('left');
+  if (event.detail === 'report') renderReport();
+  updateControls();
+});
+document.addEventListener('rehab:state', () => {
+  if (!permitted() && session) saveSession('safety');
+  updateControls();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && active) pauseCamera('页面已离开前台，摄像头已关闭。');
+});
+window.addEventListener('pagehide', () => {
+  if (session) saveSession('left');
+});
+
+const selected = () => records.filter(item => item.exercise === byId('reportExercise').value &&
+  item.side === byId('reportSide').value);
+const quality = row => Math.round(100*row.usable/row.frames);
+const range = row => row.usable ? row.max-row.min : null;
+const formatFlags = flags => Object.entries(flagLabels).map(([key, label]) => label + ' ' + flags[key] + ' 次').join(' · ');
+
+function renderReport() {
+  const rows = selected();
+  const last = rows.at(-1);
+  byId('visionExport').disabled = !last;
+  byId('visionSummary').textContent = last ?
+    '康复师摘要 · ' + last.day + ' · ' + rules[last.exercise].label + ' · ' + (last.side === 'left' ? '左侧' : '右侧') +
+    ' · 计次 ' + last.reps + ' · 通过原型规则 ' + last.clean + '/' + last.reps +
+    ' · 可用帧 ' + quality(last) + '% · ' + formatFlags(last.flags) : '该动作和侧别暂无摄像头记录。';
+  const history = rows.slice(0,-1).filter(row => row.usable && quality(row) >= 70).slice(-5);
+  if (last && last.usable && quality(last) >= 70 && history.length) {
+    const average = history.reduce((sum, row) => sum + range(row), 0)/history.length;
+    const difference = Math.round(range(last)-average);
+    byId('visionBaseline').textContent = '本次角度跨度 ' + range(last) + '°。同动作、同侧最近 ' + history.length +
+      ' 次可用帧占比至少 70% 的记录，平均跨度 ' + Math.round(average) + '°。差值 ' + difference +
+      '°，取景和光线变化可影响比较。';
+  } else byId('visionBaseline').textContent = '个人基线需要本次及至少一条同动作同侧、可用帧占比至少 70% 的历史记录。';
+
+  byId('visionTrend').replaceChildren(...rows.slice(-10).map(row => {
+    const item = document.createElement('div');
+    item.className = 'record-item';
+    const label = document.createElement('div');
+    label.textContent = row.day + ' · ' + (row.usable ? '最小 ' + row.min + '° / 最大 ' + row.max + '°' : '无可用角度') +
+      ' · ' + row.reps + ' 次 · 可用帧 ' + quality(row) + '%';
+    item.append(label);
+    if (row.usable) {
+      const meter = document.createElement('meter');
+      meter.min = 0;
+      meter.max = 180;
+      meter.value = range(row);
+      meter.setAttribute('aria-label', '角度跨度 ' + range(row) + ' 度');
+      item.append(meter);
+    }
+    return item;
+  }));
+}
+
+byId('reportExercise').onchange = byId('reportSide').onchange = renderReport;
+byId('visionExport').onclick = () => {
+  const heading = '日期,时间UTC,来源,动作,侧别,结束原因,计次,通过原型规则,最小角度,最大角度,可用帧,总检测帧,幅度,速度,可能代偿,训练前疼痛,训练前疲劳';
+  const lines = selected().map(row => [row.day,row.time,row.source,row.exercise,row.side,row.reason,
+    row.reps,row.clean,row.min,row.max,row.usable,row.frames,row.flags.amplitude,row.flags.speed,
+    row.flags.compensation,row.before.pain,row.before.fatigue].join(','));
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + [heading,...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = '复行智伴-视觉训练.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+byId('speechLabel').hidden = !window.speechSynthesis;
+byId('visionNav').hidden = false;
+byId('visionReport').hidden = false;
+updateControls();
+renderReport();
