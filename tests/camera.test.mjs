@@ -15,10 +15,13 @@ test('close releases active resources and disposes late model and stream results
   const stream = { getTracks: () => [track], getVideoTracks: () => [track] };
   let load = async () => loaded;
   const loaded = { model: { close() { closedModels++; }, detectForVideo() { return { landmarks: [] }; } } };
+  let constraints;
   Object.defineProperty(globalThis.navigator, 'mediaDevices', { configurable: true,
-    value: { getUserMedia: async () => stream } });
+    value: { getUserMedia: async options => { constraints = options; return stream; } } });
   const camera = createCamera(video, canvas, () => { frames++; }, () => {}, { loadModel: () => load() });
-  await camera.start();
+  await camera.start({ facingMode: 'environment' });
+  assert.equal(constraints.video.facingMode.ideal, 'environment');
+  assert.equal(constraints.audio, false);
   request(performance.now() + 100);
   assert.equal(frames, 1);
   camera.stop();

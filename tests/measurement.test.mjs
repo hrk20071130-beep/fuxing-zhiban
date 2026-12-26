@@ -45,18 +45,18 @@ test('quality gate checks both sides, frame continuity, image boundaries and vis
     for (const [i,x,y] of [[hip,.4,.5], [knee,.55,.5], [ankle,.55,.8], [shoulder,.4,.2]]) {
       points[i] = { x,y,visibility:.95 };
     }
-    for (const time of [0, 80, 160]) assert.equal(track.sample(points, 1, time).value, undefined);
-    assert.equal(track.sample(points, 1, 240).value, 90);
+    for (const time of [0, 80, 160, 240, 320, 400]) assert.equal(track.sample(points, 1, time).value, undefined);
+    assert.equal(track.sample(points, 1, 480).value, 90);
     points[ankle].visibility = .3;
-    assert.equal(track.sample(points, 1, 320).value, undefined);
+    assert.equal(track.sample(points, 1, 560).code, 'occluded');
     points[ankle].visibility = .95;
-    for (const time of [400, 480, 560]) assert.equal(track.sample(points, 1, time).value, undefined);
-    assert.equal(track.sample(points, 1, 640).value, 90);
-    assert.equal(track.sample(points, 1, 1200).value, undefined);
+    for (const time of [640, 720, 800, 880, 960, 1040]) assert.equal(track.sample(points, 1, time).value, undefined);
+    assert.equal(track.sample(points, 1, 1120).value, 90);
+    assert.equal(track.sample(points, 1, 1600).value, undefined);
     points[shoulder].y = -.02;
-    assert.match(track.sample(points, 1, 1280).message, /未完整入镜/);
+    assert.match(track.sample(points, 1, 1680).message, /未完整入镜/);
     points[0].y = -.04;
-    assert.match(track.sample(points, 1, 1360).message, /头部或训练侧脚踝/);
+    assert.match(track.sample(points, 1, 1760).message, /头部或训练侧脚踝/);
     assert.equal(track.stats.usable, 2);
     assert.equal(track.stats.reps, 0);
   }
@@ -71,4 +71,43 @@ test('pre-training safety rules preserve all branches and block danger symptoms'
     assert.equal(assess(0,0,symptom).band, 'high');
   }
   assert.match(assess(0,0,'urgent').rule, /急救/);
+});
+
+
+test('seated knee flags sustained torso tilt separately and counts a valid return', () => {
+  const track = createMeasurement(rules.knee, 'left');
+  const points = [];
+  for (const [i,x,y] of [[0,.4,.15], [11,.4,.29], [23,.4,.5], [25,.58,.5], [27,.58,.68]]) {
+    points[i] = { x,y,visibility:.95 };
+  }
+  let time = 0;
+  const sample = () => track.sample(points, 1, time += 80);
+  for (let i = 0; i < 7; i++) sample();
+  assert.equal(track.stats.min, 90);
+  const move = value => {
+    const radians = (180-value) * Math.PI/180;
+    points[27].x = .58+.18*Math.cos(radians);
+    points[27].y = .5+.18*Math.sin(radians);
+    return sample();
+  };
+  points[11].x = .467;
+  assert.equal(move(108).torsoCompensation, false);
+  move(126);
+  move(144);
+  move(162);
+  assert.equal(move(165).torsoCompensation, true);
+  for (let i = 0; i < 9; i++) move(165);
+  points[11].x = .4;
+  let rep;
+  for (const value of [146,130,112,94,90,90,90,90,90]) rep = move(value).rep || rep;
+  assert.ok(rep.flags.includes('torso'));
+  assert.equal(track.stats.flags.compensation, 0);
+  assert.equal(track.stats.flags.torso, 1);
+
+  points[12] = { x:.67, y:.29, visibility:.95 };
+  assert.equal(sample().code, 'frontal');
+  assert.equal(track.stats.rejected.frontal, 1);
+  delete points[12];
+  assert.equal(track.sample(null, 1, time + 80, true).code, 'video_stalled');
+  assert.equal(sample().value, undefined);
 });
