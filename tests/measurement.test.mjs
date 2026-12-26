@@ -22,7 +22,7 @@ for (const [name, rule, rest, target] of [
     assert.equal(counter.step(rest, 100, false), null);
     assert.equal(counter.step(target, 200, false), null);
     assert.equal(counter.step(target, 500, false), null);
-    assert.deepEqual(counter.step(rest, 1200, false), { flags: [] });
+    assert.deepEqual(counter.step(rest, 1200, false).flags, []);
     assert.equal(counter.step(rest, 1250, false), null);
     counter.step(target, 1300, false);
     counter.reset();
@@ -33,7 +33,7 @@ for (const [name, rule, rest, target] of [
     const counter = createCounter(rule);
     counter.step(rest, 0, false);
     counter.step(rule.rest + rule.direction*rule.minimum, 100, true);
-    assert.deepEqual(counter.step(rest, 450, false), { flags: ['amplitude', 'speed', 'compensation'] });
+    assert.deepEqual(counter.step(rest, 450, false).flags, ['amplitude', 'speed', 'compensation']);
   });
 }
 

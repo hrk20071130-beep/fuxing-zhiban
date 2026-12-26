@@ -1,4 +1,29 @@
 const examples = {
+  'seated-flexion': {
+    steps: ['坐稳，让大腿有支撑。', '保持大腿稳定，将小腿向椅子下方移动。', '缓慢返回到起始位置。'],
+    source: 'https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/knee-injury-advice-sheet',
+    sourceName: 'Frimley Health NHS · 膝部活动资料',
+    joint: [157, 141], length: 58, start: 64, end: 117
+  },
+  'straight-leg-raise': {
+    layout: 'raise',
+    steps: ['仰卧，一侧膝盖可弯曲支撑。', '保持训练腿伸直，抬起整条腿。', '慢慢放下，回到起始位置。'],
+    source: 'https://www.wsh.nhs.uk/CMS-Documents/Patient-leaflets/Physiotherapy/6704-1-Heel-weight-bearing.pdf#page=4',
+    sourceName: 'West Suffolk NHS · 直腿抬高资料',
+    joint: [112, 166], length: 104, start: 0, end: -37
+  },
+  'wall-hold': {
+    layout: 'wall',
+    steps: ['背靠稳固墙面，双脚踩稳。', '顺墙下滑到专业人员建议的范围，保持姿势。', '沿墙缓慢起身。'],
+    hold: true
+  },
+  'ankle-pump': {
+    layout: 'ankle',
+    steps: ['坐稳并让下肢有支撑。', '脚踝带动脚尖向小腿方向移动。', '再让脚尖缓慢远离小腿。'],
+    source: 'https://www.wsh.nhs.uk/CMS-Documents/Patient-leaflets/Physiotherapy/6704-1-Heel-weight-bearing.pdf#page=4',
+    sourceName: 'West Suffolk NHS · 踝泵练习资料',
+    joint: [157, 183], length: 33, start: 37, end: -66
+  },
   elbow: {
     steps: ['坐稳，上臂自然靠近身体。', '弯曲肘部，让前臂向上移动。', '缓慢伸肘，回到起始姿势。'],
     source: 'https://www.leedsth.nhs.uk/wp-content/uploads/2023/05/elbow-Phase-1-exercises.pdf#page=1',
@@ -21,8 +46,6 @@ const examples = {
 
 function draw(ctx, example, position) {
   const { joint, length, start, end } = example;
-  const rotation = (start + (end - start) * position) * Math.PI / 180;
-  const tip = [joint[0] + length * Math.cos(rotation), joint[1] + length * Math.sin(rotation)];
   ctx.clearRect(0, 0, 260, 215);
 
   function line(points, color, width) {
@@ -43,6 +66,38 @@ function draw(ctx, example, position) {
     ctx.fill();
   }
 
+  if (example.layout === 'wall') {
+    const hip = [73, 122 + 31*position];
+    const ankle = [120, 195];
+    const dx = ankle[0]-hip[0], dy = ankle[1]-hip[1];
+    const span = Math.hypot(dx, dy);
+    const bend = Math.sqrt(Math.max(0, 45**2 - (span/2)**2));
+    const knee = [(hip[0]+ankle[0])/2+dy/span*bend, (hip[1]+ankle[1])/2-dx/span*bend];
+    line([[60,25],[60,202],[223,202]], '#9db6b8', 5);
+    disc([74, hip[1]-86], 15, '#254c5e');
+    line([[70,hip[1]-65],hip], '#254c5e', 13);
+    line([hip,knee,ankle,[139,197]], '#007d69', 11);
+    disc(knee, 5, '#fff');
+    return;
+  }
+  const rotation = (start + (end - start) * position) * Math.PI / 180;
+  const tip = [joint[0] + length * Math.cos(rotation), joint[1] + length * Math.sin(rotation)];
+  if (example.layout === 'raise') {
+    line([[23,177],[235,177]], '#9db6b8', 5);
+    disc([45,155], 14, '#254c5e');
+    line([[62,162],joint,[166,128],[190,168],[204,168]], '#254c5e', 10);
+    line([joint,tip], '#007d69', 11);
+    disc(joint, 5, '#fff');
+    return;
+  }
+  if (example.layout === 'ankle') {
+    line([[55,153],[142,153],[142,201]], '#9db6b8', 5);
+    disc([85,48], 16, '#254c5e');
+    line([[85,69],[84,136],[136,143],joint], '#254c5e', 11);
+    line([joint,tip], '#007d69', 11);
+    disc(joint, 5, '#fff');
+    return;
+  }
   line([[66,97],[66,151],[152,151],[152,205]], '#9db6b8', 5);
   line([[73,151],[73,205]], '#9db6b8', 5);
   disc([96,44], 18, '#254c5e');
@@ -54,7 +109,7 @@ function draw(ctx, example, position) {
     line([[105,84],[120,115],[141,128]], '#254c5e', 10);
   }
   line([joint,tip], '#007d69', 11);
-  if (example === examples.knee) {
+  if (example === examples.knee || example === examples['seated-flexion']) {
     line([tip,[tip[0]+12,tip[1]+2]], '#007d69', 9);
   }
   disc(joint, 5, '#fff');
@@ -90,9 +145,11 @@ export function createGuidance(id) {
   let request = null;
   function update(value) {
     progress.value = Math.round(value);
-    const position = (1 - Math.cos(value / 100 * Math.PI * 2)) / 2;
+    const position = example.hold ? Math.min(1, value/35, (100-value)/30) :
+      (1 - Math.cos(value / 100 * Math.PI * 2)) / 2;
     if (ctx) draw(ctx, example, position);
     phase.textContent = value === 0 ? '起始姿势' : value >= 100 ? '返回起始姿势' :
+      example.hold && value >= 35 && value <= 70 ? '保持阶段' :
       value <= 50 ? '活动阶段' : '返回阶段';
   }
   function pause() {
@@ -139,7 +196,8 @@ export function createGuidance(id) {
   source.target = '_blank';
   source.rel = 'noopener noreferrer';
   source.textContent = example.sourceName;
-  panel.append(title, canvas, controls, phase, steps, note, source);
+  panel.append(title, canvas, controls, phase, steps, note);
+  if (example.source) panel.append(source);
   if (!ctx) controls.hidden = true;
   pause();
   update(0);

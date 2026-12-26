@@ -38,9 +38,12 @@ export function createCounter(rule) {
       const atRest = rule.direction * (value - rule.rest) <= 0;
       if (!ready) { ready = atRest; return null; }
       const excursion = rule.direction * (value - rule.rest);
-      if (!cycle && excursion >= 8) cycle = { started: time, peak: value, compensation: false, torso: false };
+      if (!cycle && excursion >= 8) cycle = { started: time, peak: value, peakAt: time, compensation: false, torso: false };
       if (!cycle) return null;
-      if (rule.direction * (value - cycle.peak) > 0) cycle.peak = value;
+      if (rule.direction * (value - cycle.peak) > 0) {
+        cycle.peak = value;
+        cycle.peakAt = time;
+      }
       cycle.compensation ||= compensation;
       cycle.torso ||= torsoCompensation;
       if (!atRest) return null;
@@ -52,7 +55,7 @@ export function createCounter(rule) {
       if (time - ended.started < limits.tooFastMs) flags.push('speed');
       if (ended.compensation) flags.push('compensation');
       if (ended.torso) flags.push('torso');
-      return { flags };
+      return { flags, peak: Math.round(ended.peak), peakAt: ended.peakAt };
     }
   };
 }
