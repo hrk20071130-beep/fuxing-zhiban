@@ -1,0 +1,117 @@
+const version = '0.10.22-rc.20250304';
+const cdn = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + version;
+const modelAssetPath = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+
+async function loadModel() {
+  const { FilesetResolver, PoseLandmarker } = await import(cdn + '/vision_bundle.mjs');
+  const files = await FilesetResolver.forVisionTasks(cdn + '/wasm');
+  const model = await PoseLandmarker.createFromOptions(files, {
+    baseOptions: { modelAssetPath, delegate: 'CPU' }, runningMode: 'VIDEO', numPoses: 1
+  });
+  return { model, connections: PoseLandmarker.POSE_CONNECTIONS };
+}
+
+export function createCamera(video, canvas, onFrame, onState, environment = { loadModel }) {
+  let generation = 0;
+  let stream;
+  let model;
+  let request;
+  const ctx = canvas.getContext('2d');
+
+  function stop() {
+    generation++;
+    cancelAnimationFrame(request);
+    for (const track of stream?.getTracks() || []) track.stop();
+    stream = null;
+    video.pause();
+    video.srcObject = null;
+    model?.close();
+    model = null;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  async function start() {
+    stop();
+    const token = generation;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      onState('摄像头不可用。请用 HTTPS 或 localhost 打开，并检查浏览器支持。', false);
+      return;
+    }
+    let phase = '模型';
+    try {
+      onState('正在下载姿态模型…', true);
+      const loaded = await environment.loadModel();
+      if (token !== generation) { loaded.model.close(); return; }
+      model = loaded.model;
+      phase = '摄像头';
+      onState('正在请求摄像头权限…', true);
+      const media = await navigator.mediaDevices.getUserMedia({
+        audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
+      });
+      if (token !== generation) { media.getTracks().forEach(track => track.stop()); return; }
+      stream = media;
+      video.srcObject = stream;
+      await video.play();
+      if (token !== generation) return;
+      for (const track of stream.getVideoTracks()) track.addEventListener('ended', () => {
+        if (token === generation) { stop(); onState('摄像头连接已中断。', false); }
+      });
+      let lastTime = -1;
+      let lastFrame = -Infinity;
+      function frame(now) {
+        if (token !== generation) return;
+        try {
+          if (video.readyState >= 2 && video.videoWidth && video.videoHeight &&
+              video.currentTime !== lastTime && now-lastFrame >= 70) {
+            lastTime = video.currentTime;
+            lastFrame = now;
+            const { landmarks } = model.detectForVideo(video, now);
+            const points = landmarks?.[0];
+            if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+              canvas.width = video.videoWidth;
+              canvas.height = video.videoHeight;
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (points) {
+              ctx.strokeStyle = '#80ffbf';
+              ctx.fillStyle = '#fff';
+              ctx.lineWidth = 3;
+              for (const {start, end} of loaded.connections) {
+                const a = points[start], b = points[end];
+                if (a?.visibility < .5 || b?.visibility < .5) continue;
+                ctx.beginPath();
+                ctx.moveTo(a.x*canvas.width, a.y*canvas.height);
+                ctx.lineTo(b.x*canvas.width, b.y*canvas.height);
+                ctx.stroke();
+              }
+              for (const point of points.filter(p => p.visibility >= .5)) {
+                ctx.beginPath();
+                ctx.arc(point.x*canvas.width, point.y*canvas.height, 3, 0, 2*Math.PI);
+                ctx.fill();
+              }
+            }
+            onFrame(points, canvas.width/canvas.height, now);
+          } else if (now-lastFrame > 600 && Number.isFinite(lastFrame)) {
+            lastFrame = now;
+            onFrame(null, 1, now);
+          }
+          request = requestAnimationFrame(frame);
+        } catch {
+          stop();
+          onState('姿态推理中断。可重新启动摄像头。', false);
+        }
+      }
+      onState('摄像头已启动，等待检测。', true);
+      lastFrame = performance.now();
+      request = requestAnimationFrame(frame);
+    } catch (error) {
+      if (token !== generation) return;
+      stop();
+      const message = phase === '模型' ? '姿态模型加载失败。请检查网络及浏览器支持。' :
+        error.name === 'NotAllowedError' ? '摄像头权限未获授权。请检查浏览器权限。' :
+        '摄像头启动失败。请检查设备是否可用或被占用。';
+      onState(message, false);
+    }
+  }
+  return { start, stop };
+}
