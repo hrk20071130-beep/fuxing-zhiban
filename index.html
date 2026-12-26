@@ -7,7 +7,7 @@
   <title>复行智伴｜居家康复训练助手</title>
   <meta name="description" content="复行智伴是居家康复训练辅助项目，提供训练记录、状态自评和趋势展示的交互演示。">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b4966'/%3E%3Cpath d='M18 32h10l5-13 7 27 5-14h6' fill='none' stroke='%23a9f2d0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=2.0.6">
+  <link rel="stylesheet" href="./styles.css?v=2.1.0">
 </head>
 <body>
 <div class="app">
@@ -18,7 +18,7 @@
     </nav>
   </aside>
   <main class="main">
-    <header class="top"><div><div class="eyebrow">居家康复训练辅助</div><h1 id="pageTitle">今日康复训练</h1><div class="date" id="dateText"></div></div><div class="avatar"><div>V2.0 原型</div><span aria-hidden="true">复</span></div></header>
+    <header class="top"><div><div class="eyebrow">居家康复训练辅助</div><h1 id="pageTitle">今日康复训练</h1><div class="date" id="dateText"></div></div><div class="avatar"><div>V2.1 原型</div><span aria-hidden="true">复</span></div></header>
     <section id="home" class="view active">
       <div class="hero">
         <article class="card today"><span class="badge" id="planStatus">待评估</span><h2>今日训练演示</h2><p id="planSummary"></p><div class="actions"><button class="primary" id="startTraining" disabled>开始演示训练</button><button class="secondary" data-go="assessment">训练前评估</button></div></article>
@@ -68,7 +68,23 @@
           <label>镜头<select id="visionFacing"><option value="user">前置／默认</option><option value="environment">后置优先</option></select></label>
           <label id="speechLabel" hidden><span><input type="checkbox" id="visionSpeech"> 语音反馈</span></label>
         </div>
-        <p id="kneeSetup" class="tool-note" hidden>把设备放稳，从训练侧正侧面拍摄，镜头约与膝盖同高。让头部、肩、髋、膝和脚踝入镜。坐稳并让小腿自然下垂，等待读取参考坐姿。</p>
+        <p id="kneeSetup" class="tool-note" hidden>把设备放稳，从训练侧正侧面拍摄，镜头约与膝盖同高。让头部、肩、髋、膝和脚踝入镜。首次启动、暂停恢复或画面中断后，请坐稳并让小腿自然下垂，等待读取参考坐姿。</p>
+        <section class="tool-panel knee-panel" id="kneeOptions" hidden>
+          <div class="tool-controls">
+            <label>伸膝评估算法<select id="kneeMode"><option value="B">B · 时序评估</option><option value="A">A · V2.0 规则</option></select></label>
+          </div>
+          <p class="tool-note">膝内角接近 180° 表示图像中接近伸直。示意屈曲角为 180° 减内角。B 需稳定坐姿至少 0.8 秒，工程判据仅供演示。</p>
+          <label><input type="checkbox" autocomplete="off" id="researchConsent"> 同意本次科研评估，在本机保存同源 A/B 派生数值</label>
+          <div id="researchOptions" class="tool-panel" hidden>
+            <p class="tool-note">保存校准、周期和最多 4000 组帧数据。仅填自定代号，同一人和设备请沿用相同代号。可在报告删除。仅在完成所需审批和同意后使用。</p>
+            <div class="tool-controls">
+              <label>参与者代号（选填）<input id="participant" maxlength="24" autocomplete="off" placeholder="不填则不建基线"></label>
+              <label>设备类别<select id="device" required><option value="">请选择</option><option value="phone">手机</option><option value="tablet">平板</option><option value="computer">电脑</option></select></label>
+              <label>设备代号（选填）<input id="deviceCode" maxlength="24" autocomplete="off" placeholder="不填则不建基线"></label>
+              <label>机位条件<select id="condition"><option value="standard">固定侧位</option><option value="distance">距离变化</option><option value="light">光线变化</option><option value="oblique">斜拍</option><option value="occlusion">遮挡</option></select></label>
+            </div>
+          </div>
+        </section>
         <label id="replayConsent" hidden><input type="checkbox" id="saveKneeReplay"> 保存本次坐位伸膝角度曲线，仅保留本机数值</label>
         <p id="captureTip" class="tool-note" hidden></p>
         <div class="camera-stage" id="cameraStage" hidden>
@@ -101,10 +117,26 @@
           <label>训练侧<select id="reportSide"><option value="left">左侧</option><option value="right">右侧</option></select></label>
           <button class="secondary" id="visionExport" disabled>导出视觉记录 CSV</button>
         </div>
+        <p class="tool-note">导出前请核对范围。视觉摘要含自评，科研表含代号与运动数据，去除姓名后仍可能被识别。</p>
+        <p id="storageStatus" role="status"></p>
         <p id="visionSummary"></p>
         <p id="visionRejections" class="tool-note"></p>
         <p id="visionTotals"></p>
         <p id="visionBaseline"></p>
+        <section id="researchReport" class="tool-panel knee-panel" hidden>
+          <h3>科研评估与个人基线</h3>
+          <label>同侧科研记录<select id="researchRecord"></select></label>
+          <p id="researchSummary"></p>
+          <p id="baselineStatus" class="tool-note"></p>
+          <div class="actions">
+            <button class="secondary" id="buildBaseline">建立或重建个人基线</button>
+            <button class="secondary" data-csv="summary">A/B 汇总 CSV</button>
+            <button class="secondary" data-csv="cycles">周期 CSV</button>
+            <button class="secondary" data-csv="frames">派生帧 CSV</button>
+            <button class="secondary" id="removeOne">删除本条科研数据</button>
+            <button class="secondary" id="removeAll">清除双侧全部科研数据</button>
+          </div>
+        </section>
         <section id="kneeReplay" class="tool-panel" hidden>
           <h3>坐位伸膝复盘</h3>
           <p id="kneeReplayStatus" class="tool-note"></p>
@@ -141,8 +173,8 @@
 </div>
 <div class="training" id="training"><div class="training-box" role="dialog" aria-modal="true" aria-labelledby="exerciseName"><div class="training-top"><div><div class="eyebrow" id="exerciseProgress"></div><h2 id="exerciseName">坐姿屈膝</h2></div><button id="closeTraining" aria-label="保存进度并关闭">×</button></div><div class="pose"><div><strong id="repCount">0</strong><span id="counterLabel">已完成次数</span><div class="timer" id="timer">00:30</div></div></div><div id="trainStep"><div class="alert" id="exercisePrompt"></div><div class="actions"><button class="primary" id="countRep">完成一次</button><button class="secondary" id="finishEarly">提前结束</button></div></div><div id="finishStep" class="hidden"><h3 id="finishTitle">记录训练反馈</h3><div class="finish-grid"><div class="field"><label>训练后疼痛 <b><span id="postPainVal">3</span>/10</b></label><input id="postPain" type="range" min="0" max="10" value="3"></div><div class="field"><label>训练后疲劳 <b><span id="postFatigueVal">4</span>/10</b></label><input id="postFatigue" type="range" min="0" max="10" value="4"></div></div><button class="primary" id="saveTraining">保存训练记录</button></div></div></div>
 <div class="toast" id="toast" role="status">记录已保存在当前浏览器</div>
-<script src="./js/rules.js?v=2.0.1"></script>
-<script src="./js/app.js?v=2.0.5"></script>
-<script type="module" src="./js/vision.mjs?v=2.0.6"></script>
+<script src="./js/rules.js?v=2.1.0"></script>
+<script src="./js/app.js?v=2.1.0"></script>
+<script type="module" src="./js/vision.mjs?v=2.1.0"></script>
 </body>
 </html>

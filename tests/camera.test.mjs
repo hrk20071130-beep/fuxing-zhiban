@@ -51,3 +51,34 @@ test('close releases active resources and disposes late model and stream results
   assert.equal(stoppedTracks, 2);
   assert.equal(video.srcObject, null);
 });
+
+test('a repeated decoded frame stalls, fresh stationary frames count, denial and offline reset', async () => {
+  let tick, decoded = 1;
+  globalThis.requestAnimationFrame = callback => { tick = callback; return 1; };
+  globalThis.cancelAnimationFrame = () => { tick = null; };
+  const video = { readyState: 2, videoWidth: 640, videoHeight: 480, currentTime: 0, pause() {}, async play() {},
+    getVideoPlaybackQuality: () => ({totalVideoFrames: decoded}) };
+  const stream = { getTracks: () => [], getVideoTracks: () => [] };
+  const events = [], states = [];
+  const env = { loadModel: async () => ({ model: { close() {}, detectForVideo: () => ({landmarks: []}) } }) };
+  navigator.mediaDevices.getUserMedia = async () => stream;
+  const camera = createCamera(video,{getContext:()=>({clearRect(){}})},
+    (points,aspect,time,event) => events.push(event?.stalled ?? false), message => states.push(message),env);
+  await camera.start();
+  const now = performance.now();
+  tick(now+100);
+  video.currentTime++;
+  tick(now+200);
+  tick(now+750);
+  decoded++;
+  tick(now+850);
+  assert.deepEqual(events,[false,true,false]);
+  navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('denied','NotAllowedError'); };
+  await camera.start();
+  assert.match(states.at(-1),/未获授权/);
+  env.loadModel = async () => { throw Error('offline'); };
+  await camera.start();
+  assert.match(states.at(-1),/加载失败/);
+  assert.equal(video.srcObject,null);
+  assert.equal(tick,null);
+});

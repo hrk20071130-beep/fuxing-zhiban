@@ -57,13 +57,18 @@ export function createCamera(video, canvas, onFrame, onState, environment = { lo
         if (token === generation) { stop(); onState('摄像头连接已中断。', false); }
       });
       let lastTime = -1;
+      let lastDecoded = 0;
       let lastFrame = -Infinity;
       function frame(now) {
         if (token !== generation) return;
         try {
+          // A still pose can span many decoded frames. Never compare landmark coordinates for liveness.
+          const decoded = video.getVideoPlaybackQuality?.().totalVideoFrames;
+          const fresh = decoded > 0 ? decoded > lastDecoded : video.currentTime > lastTime;
           if (video.readyState >= 2 && video.videoWidth && video.videoHeight &&
-              video.currentTime !== lastTime && now-lastFrame >= 70) {
+              fresh && now-lastFrame >= 70) {
             lastTime = video.currentTime;
+            lastDecoded = decoded ?? 0;
             lastFrame = now;
             const { landmarks } = model.detectForVideo(video, now);
             const points = landmarks?.[0];
