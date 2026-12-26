@@ -10,3 +10,7 @@
 .angle-scale { height: 10px; border-radius: 5px; background: var(--pale); position: relative; overflow: hidden; }
 .angle-scale span { position: absolute; min-width: 2px; height: 100%; background: var(--blue); }
 #visionReport { margin-top: 18px; }
+.app { grid-template-columns: 240px minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+}

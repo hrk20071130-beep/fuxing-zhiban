@@ -161,7 +161,7 @@ function renderReport() {
   byId('visionExport').disabled = !last;
   byId('visionSummary').textContent = last ?
     '康复师摘要 · ' + last.day + ' · ' + rules[last.exercise].label + ' · ' + (last.side === 'left' ? '左侧' : '右侧') +
-    ' · 计次 ' + last.reps + ' · 通过原型规则 ' + last.clean + '/' + last.reps +
+    ' · 计次 ' + last.reps + ' · 通过原型规则 ' + (last.reps ? last.clean + '/' + last.reps : '暂无完整周期') +
     ' · 可用帧 ' + quality(last) + '% · ' + formatFlags(last.flags) : '该动作和侧别暂无摄像头记录。';
   const history = rows.slice(0,-1).filter(row => row.usable && quality(row) >= 70).slice(-5);
   if (last && last.usable && quality(last) >= 70 && history.length) {
