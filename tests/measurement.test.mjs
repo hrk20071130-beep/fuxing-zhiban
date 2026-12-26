@@ -40,7 +40,7 @@ for (const [name, rule, rest, target] of [
 test('quality gate checks both sides, frame continuity, image boundaries and visibility', () => {
   for (const side of ['left', 'right']) {
     const track = createMeasurement(rules.knee, side);
-    const points = [];
+    const points = [{ x: .4, y: .12, visibility: .95 }];
     const [hip, knee, ankle, shoulder] = rules.knee.joints[side];
     for (const [i,x,y] of [[hip,.4,.5], [knee,.55,.5], [ankle,.55,.8], [shoulder,.4,.2]]) {
       points[i] = { x,y,visibility:.95 };
@@ -55,6 +55,8 @@ test('quality gate checks both sides, frame continuity, image boundaries and vis
     assert.equal(track.sample(points, 1, 1200).value, undefined);
     points[shoulder].y = -.02;
     assert.match(track.sample(points, 1, 1280).message, /未完整入镜/);
+    points[0].y = -.04;
+    assert.match(track.sample(points, 1, 1360).message, /头部或训练侧脚踝/);
     assert.equal(track.stats.usable, 2);
     assert.equal(track.stats.reps, 0);
   }

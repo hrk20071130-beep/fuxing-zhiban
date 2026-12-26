@@ -5,7 +5,7 @@ export const rules = {
     rest: 110, target: 155, direction: 1, minimum: 25 }
 };
 // Engineering thresholds for side-view prototype testing. No clinical validation.
-export const limits = { visibility: .65, margin: .02, segment: .045, stableFrames: 4,
+export const limits = { visibility: .65, framingVisibility: .35, margin: .02, segment: .045, stableFrames: 4,
   frameGapMs: 350, maxJump: 35, tooFastMs: 900, compensationDegrees: 25 };
 export const flagLabels = { amplitude: '幅度低于原型参考', speed: '周期过短', compensation: '可能出现上臂或大腿摆动' };
 
@@ -68,7 +68,12 @@ export function createMeasurement(rule, side) {
     const fail = message => { interrupt(); return { visibility, message }; };
     if (!landmarks?.length) return fail('未检测到人体。请调整距离、位置或光照。');
     if (visibility === null || visibility < limits.visibility) return fail('目标关节可见性不足。请移开遮挡并改善光照。');
-    if (points.some(({x,y}) => ![x,y].every(value => value >= limits.margin && value <= 1-limits.margin))) {
+    const inFrame = point => point && [point.x,point.y].every(value => value >= limits.margin && value <= 1-limits.margin);
+    const framing = [landmarks[0], landmarks[side === 'left' ? 27 : 28]];
+    if (framing.some(point => !inFrame(point) || !(point.visibility >= limits.framingVisibility))) {
+      return fail('头部或训练侧脚踝未清晰入镜。请调整距离与光照。');
+    }
+    if (points.some(point => !inFrame(point))) {
       return fail('训练所需关节或躯干未完整入镜。请调整取景。');
     }
     const [proximal, joint, distal, torso] = points;
