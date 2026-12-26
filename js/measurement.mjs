@@ -2,7 +2,17 @@ export const rules = {
   elbow: { label: '肘关节屈伸', joints: { left: [11,13,15,23], right: [12,14,16,24] },
     rest: 145, target: 65, direction: -1, minimum: 30 },
   knee: { seated: true, label: '坐位膝关节伸展', joints: { left: [23,25,27,11], right: [24,26,28,12] },
-    rest: 110, target: 155, direction: 1, minimum: 25 }
+    rest: 110, target: 155, direction: 1, minimum: 25 },
+  'seated-flexion': { label: '坐姿屈膝', joints: { left: [23,25,27,11], right: [24,26,28,12] },
+    rest: 108, target: 80, direction: -1, minimum: 16 },
+  'straight-leg-raise': { label: '直腿抬高', angleName: '髋关节内角',
+    joints: { left: [11,23,25,27], right: [12,24,26,28] },
+    rest: 160, target: 135, direction: -1, minimum: 15, straightLeg: true },
+  'wall-hold': { label: '靠墙静蹲', joints: { left: [23,25,27,11], right: [24,26,28,12] },
+    hold: [90, 125] },
+  'ankle-pump': { label: '踝泵放松', angleName: '小腿与足部夹角',
+    joints: { left: [25,27,31,23], right: [26,28,32,24] },
+    rest: 99, target: 80, direction: -1, minimum: 12, shortDistal: true }
 };
 // Engineering thresholds for side-view prototype testing. No clinical validation.
 export const limits = { visibility: .65, framingVisibility: .35, margin: .02, segment: .045, stableFrames: 4,
@@ -55,7 +65,7 @@ function angularDifference(a, b) {
 
 export function createMeasurement(rule, side) {
   const counter = createCounter(rule);
-  const stats = { frames: 0, usable: 0, min: null, max: null, reps: 0, clean: 0,
+  const stats = { holdMs: 0, bestHoldMs: 0, frames: 0, usable: 0, min: null, max: null, reps: 0, clean: 0,
     flags: { amplitude: 0, speed: 0, compensation: 0, torso: 0 }, rejected: {} };
   let previous = null;
   let stable = 0;
@@ -64,6 +74,8 @@ export function createMeasurement(rule, side) {
   let reference = [];
   let torsoSince = null;
   let torsoCompensation = false;
+  let holdStart = null;
+  let holdLast = null;
 
   function interrupt() {
     previous = null;
@@ -73,6 +85,7 @@ export function createMeasurement(rule, side) {
     reference = [];
     torsoSince = null;
     torsoCompensation = false;
+    holdStart = holdLast = null;
     counter.reset();
   }
 
@@ -106,8 +119,16 @@ export function createMeasurement(rule, side) {
     if (segments[2] < limits.segment * 2) {
       return fail('too_small', '人体在画面中太小。请适当靠近摄像头，并保留头部和脚踝。');
     }
-    if (segments.some(value => value < limits.segment)) {
+    if (segments.some((value, index) => value < (rule.shortDistal && index === 1 ? .022 : limits.segment))) {
       return fail('projection', '关节在画面中重叠。请将摄像头移到训练侧的正侧面。');
+    }
+    if (rule.straightLeg) {
+      if (Math.abs(proximal.y - joint.y) > Math.abs((proximal.x - joint.x) * aspect) * .65) {
+        return fail('lying_setup', '请从侧面拍摄平躺姿势，并让肩、髋、膝与脚踝入镜。');
+      }
+      if (angle(joint, distal, torso, aspect) < 155) {
+        return fail('knee_bent', '测到膝部弯曲，暂不计次。请核对动作示范或专业人员的指导。');
+      }
     }
     if (rule.seated && [[11,12],[23,24]].some(([left, right]) => {
       const a = landmarks[left], b = landmarks[right];
@@ -154,7 +175,21 @@ export function createMeasurement(rule, side) {
       torsoSince = null;
       if (trunkChange < kneeLimits.torsoExit) torsoCompensation = false;
     }
-    const rep = counter.step(smoothed, time, compensation, torsoCompensation);
+    let holding = false;
+    if (rule.hold) {
+      const [lower, upper] = rule.hold;
+      const slack = holdStart === null ? 0 : 4;
+      holding = smoothed >= lower - slack && smoothed <= upper + slack;
+      if (holding) {
+        holdStart ??= time;
+        if (holdLast !== null) stats.holdMs += time - holdLast;
+        holdLast = time;
+        stats.bestHoldMs = Math.max(stats.bestHoldMs, time - holdStart);
+      } else {
+        holdStart = holdLast = null;
+      }
+    }
+    const rep = rule.hold ? null : counter.step(smoothed, time, !rule.shortDistal && compensation, torsoCompensation);
     const rounded = Math.round(smoothed);
     stats.usable++;
     stats.min = stats.min === null ? rounded : Math.min(stats.min, rounded);
@@ -164,7 +199,7 @@ export function createMeasurement(rule, side) {
       if (!rep.flags.length) stats.clean++;
       for (const flag of rep.flags) stats.flags[flag]++;
     }
-    return { value: rounded, visibility, rep, compensation, torsoCompensation,
+    return { value: rounded, visibility, rep, holding, compensation: !rule.hold && !rule.shortDistal && compensation, torsoCompensation,
       trunkChange: trunkChange === null ? null : Math.round(trunkChange),
       message: '测量可用 · 侧面二维角度估算' };
   }

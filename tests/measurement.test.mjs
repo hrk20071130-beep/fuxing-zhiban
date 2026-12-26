@@ -111,3 +111,58 @@ test('seated knee flags sustained torso tilt separately and counts a valid retur
   assert.equal(track.sample(null, 1, time + 80, true).code, 'video_stalled');
   assert.equal(sample().value, undefined);
 });
+
+test('each added repetition mode uses its own landmarks and return thresholds', () => {
+  const configurations = [
+    {
+      id: 'seated-flexion', values: [125, 110, 95, 75, 68], joints: value => {
+        const rad = (180-value)*Math.PI/180;
+        return [[.4,.5],[.58,.5],[.58+.18*Math.cos(rad),.5+.18*Math.sin(rad)],[.4,.25]];
+      }
+    },
+    {
+      id: 'straight-leg-raise', values: [176, 156, 142, 126, 120], joints: value => {
+        const rad = (180-value)*Math.PI/180;
+        return [[.24,.7],[.42,.7],[.42+.18*Math.cos(rad),.7-.18*Math.sin(rad)],
+          [.42+.36*Math.cos(rad),.7-.36*Math.sin(rad)]];
+      }
+    },
+    {
+      id: 'ankle-pump', values: [112, 100, 87, 75, 67], joints: value => {
+        const rad = value*Math.PI/180;
+        return [[.5,.46],[.5,.66],[.5+.07*Math.sin(rad),.66-.07*Math.cos(rad)],[.34,.46]];
+      }
+    }
+  ];
+  for (const {id, values, joints} of configurations) {
+    for (const side of ['left', 'right']) {
+      const rule = rules[id];
+      const track = createMeasurement(rule, side);
+      let time = 0;
+      const sequence = [values[0], ...values.slice(1), ...values.slice().reverse()];
+      for (const value of sequence) {
+        const points = [{ x: .2, y: .3, visibility: .95 }];
+        joints(value).forEach(([x,y], i) => { points[rule.joints[side][i]] = { x,y,visibility:.95 }; });
+        for (let repeat = 0; repeat < 8; repeat++) track.sample(points, 1, time += 85);
+      }
+      assert.equal(track.stats.reps, 1, id + ' ' + side);
+      assert.equal(track.stats.flags.amplitude, 0, id);
+    }
+  }
+});
+
+test('wall hold counts only valid consecutive frames and preserves longest separate interval', () => {
+  const track = createMeasurement(rules['wall-hold'], 'left');
+  const points = [];
+  for (const [i,x,y] of [[0,.4,.15],[11,.4,.27],[23,.4,.5],[25,.56,.5],[27,.59,.72]]) {
+    points[i] = { x,y,visibility:.95 };
+  }
+  for (let t = 0; t <= 900; t += 100) track.sample(points, 1, t);
+  assert.equal(track.stats.holdMs, 600);
+  assert.equal(track.stats.bestHoldMs, 600);
+  assert.equal(track.sample(null, 1, 1000).code, 'no_pose');
+  for (let t = 1100; t <= 1600; t += 100) track.sample(points, 1, t);
+  assert.equal(track.stats.holdMs, 800);
+  assert.equal(track.stats.bestHoldMs, 600);
+  assert.equal(track.stats.reps, 0);
+});

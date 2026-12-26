@@ -99,19 +99,23 @@
   let visionLibrary = [];
   function renderLibrary() {
     const filter = $('#libraryFilter').value;
-    const items = [...exercises, ...visionLibrary].filter(exercise =>
-      filter === 'all' || filter === exercise.mode || (filter === 'favorite' && state.favorites.includes(exercise.id))
-    );
+    const catalog = exercises.map(exercise => ({
+      ...visionLibrary.find(item => item.id === exercise.id), ...exercise
+    })).concat(visionLibrary.filter(item => !exercises.some(exercise => exercise.id === item.id)));
+    const items = catalog.filter(exercise => filter === 'all' || filter === exercise.mode ||
+      (filter === 'vision' && exercise.visual) || (filter === 'favorite' && state.favorites.includes(exercise.id)));
     const container = $('#libraryItems');
     const focused = document.activeElement?.dataset.favorite;
     container.innerHTML = items.map(exercise => {
       const favorite = state.favorites.includes(exercise.id);
-      const mode = exercise.mode === 'vision' ? '摄像头计次' :
-        (exercise.mode === 'count' ? '演示计次 · ' + exercise.target + ' 次' : '演示计时 · ' + exercise.target + ' 秒');
-      const open = exercise.mode === 'vision' ?
+      const demo = exercise.mode === 'count' ? '演示计次 · ' + exercise.target + ' 次' :
+        '演示计时 · ' + exercise.target + ' 秒';
+      const mode = exercise.visual ? exercise.visual + (exercise.mode === 'vision' ? '' : ' · ' + demo) : demo;
+      const open = exercise.visual ?
         '<button type="button" class="secondary" data-vision-exercise="' + exercise.id + '">打开视觉训练</button>' : '';
       return '<article class="library-item"><h3>' + exercise.name + '</h3><p>' + mode +
-        '</p><p>' + exercise.description + '</p>' + open +
+        '</p><p>' + exercise.description + '</p>' +
+        (exercise.benefit ? '<p>好处：' + exercise.benefit + '</p>' : '') + open +
         '<button type="button" class="secondary" data-favorite="' + exercise.id + '" aria-label="收藏 ' +
         exercise.name + '" aria-pressed="' + favorite + '">' + (favorite ? '已收藏' : '收藏') + '</button></article>';
     }).join('');
