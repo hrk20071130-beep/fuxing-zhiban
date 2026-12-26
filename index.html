@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b4966">
   <title>复行智伴｜居家康复训练助手</title>
-  <meta name="description" content="复行智伴是郝睿康独立开发的居家康复训练辅助项目，提供训练记录、状态自评和趋势展示的交互演示。">
+  <meta name="description" content="复行智伴是居家康复训练辅助项目，提供训练记录、状态自评和趋势展示的交互演示。">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b4966'/%3E%3Cpath d='M18 32h10l5-13 7 27 5-14h6' fill='none' stroke='%23a9f2d0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -14,9 +14,8 @@
   <aside class="side">
     <div class="brand"><div class="brandmark">复</div><div><strong>复行智伴</strong><small>居家康复训练助手</small></div></div>
     <nav class="nav" aria-label="主要导航">
-      <button class="active" data-view="home">今日训练</button><button data-view="assessment">状态评估</button><button data-view="library">动作库</button><button id="visionNav" data-view="vision" hidden>AI 视觉训练</button><button data-view="report">康复报告</button><button data-view="journal">训练档案</button><button data-view="about">项目说明</button>
+      <button class="active" data-view="home">今日训练</button><button data-view="assessment">状态评估</button><button data-view="library">动作库</button><button id="visionNav" data-view="vision" hidden>AI 视觉训练</button><button data-view="report">康复报告</button><button data-view="journal">训练档案</button>
     </nav>
-    <div class="side-note">个人项目<br>郝睿康 · 独立开发</div>
   </aside>
   <main class="main">
     <header class="top"><div><div class="eyebrow">居家康复训练辅助</div><h1 id="pageTitle">今日康复训练</h1><div class="date" id="dateText"></div></div><div class="avatar"><div>V2.0 原型</div><span aria-hidden="true">复</span></div></header>
@@ -120,29 +119,13 @@
         <div class="tool-list" id="journalItems"></div>
       </article>
     </section>
-    <section id="about" class="view">
-      <article class="card about">
-        <div class="eyebrow">郝睿康 · 个人项目</div>
-        <h2>关于复行智伴</h2>
-        <p>复行智伴是我独立开发的居家康复训练辅助项目。我用膝关节康复训练作为演示场景，探索怎样把训练前自评、练习记录和恢复趋势放到同一个工具里。</p>
-        <h3>当前功能</h3>
-        <ul>
-          <li>今日训练：查看示例计划、体验计时计次并记录训练反馈。</li>
-          <li>状态评估：填写疼痛、疲劳及症状，查看规则分级的示例和触发依据。</li>
-          <li>康复报告：查看近七天训练记录和训练前后反馈。</li>
-          <li>动作库与打卡目标：按演示方式浏览和收藏动作，设置近七天完成次数。</li>
-          <li>训练档案：按时间和状态查询已保存的训练，并导出为 CSV。</li>
-        </ul>
-        <p>训练记录存储在当前浏览器。训练与评估示例仅供功能体验。</p>
-      </article>
-    </section>
-    <footer class="footer">复行智伴 · 郝睿康独立开发 · 训练与评估仅用于功能演示</footer>
+    <footer class="footer">复行智伴 · 训练与评估仅用于功能演示</footer>
   </main>
 </div>
 <div class="training" id="training"><div class="training-box" role="dialog" aria-modal="true" aria-labelledby="exerciseName"><div class="training-top"><div><div class="eyebrow" id="exerciseProgress"></div><h2 id="exerciseName">坐姿屈膝</h2></div><button id="closeTraining" aria-label="保存进度并关闭">×</button></div><div class="pose"><div><strong id="repCount">0</strong><span id="counterLabel">已完成次数</span><div class="timer" id="timer">00:30</div></div></div><div id="trainStep"><div class="alert" id="exercisePrompt"></div><div class="actions"><button class="primary" id="countRep">完成一次</button><button class="secondary" id="finishEarly">提前结束</button></div></div><div id="finishStep" class="hidden"><h3 id="finishTitle">记录训练反馈</h3><div class="finish-grid"><div class="field"><label>训练后疼痛 <b><span id="postPainVal">3</span>/10</b></label><input id="postPain" type="range" min="0" max="10" value="3"></div><div class="field"><label>训练后疲劳 <b><span id="postFatigueVal">4</span>/10</b></label><input id="postFatigue" type="range" min="0" max="10" value="4"></div></div><button class="primary" id="saveTraining">保存训练记录</button></div></div></div>
 <div class="toast" id="toast" role="status">记录已保存在当前浏览器</div>
 <script src="./js/rules.js?v=2.0.1"></script>
-<script src="./js/app.js?v=2.0.1"></script>
+<script src="./js/app.js?v=2.0.2"></script>
 <script type="module" src="./js/vision.mjs?v=2.0.1"></script>
 </body>
 </html>

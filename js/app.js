@@ -216,7 +216,7 @@
     document.dispatchEvent(new CustomEvent('rehab:navigate', { detail: id }));
     $$('.view').forEach(view => view.classList.toggle('active', view.id === id));
     $$('.nav button').forEach(button => button.classList.toggle('active', button.dataset.view === id));
-    showText('pageTitle', { home: '今日康复训练', vision: 'AI 视觉训练', assessment: '训练前状态评估', library: '动作库', report: '康复训练报告', journal: '训练档案', about: '项目说明' }[id]);
+    showText('pageTitle', { home: '今日康复训练', vision: 'AI 视觉训练', assessment: '训练前状态评估', library: '动作库', report: '康复训练报告', journal: '训练档案' }[id]);
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }

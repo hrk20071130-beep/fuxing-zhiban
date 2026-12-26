@@ -1,6 +1,6 @@
 # 复行智伴 V2.0
 
-复行智伴是郝睿康独立开发的居家康复训练辅助项目。V2.0 在原有演示自评、训练计划、动作库、打卡目标和训练档案上，加入浏览器本地姿态推理、动作记录和训练报告。适用于研发和竞赛演示。
+复行智伴是一款居家康复训练辅助工具。V2.0 在原有演示自评、训练计划、动作库、打卡目标和训练档案上，加入浏览器本地姿态推理、动作记录和训练报告。适用于研发和竞赛演示。
 
 [已发布的历史版本](https://hrk20071130-beep.github.io/fuxing-zhiban/)
 
@@ -9,11 +9,13 @@
 在项目根目录运行：
 
 ```sh
-python3 -m http.server 8000 --bind 127.0.0.1
+preview_dir=$(mktemp -d)
+cp -R index.html styles.css js "$preview_dir/"
+python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview_dir"
 node --test tests/*.test.mjs
 ```
 
-用浏览器访问 `http://localhost:8000`。直接打开 HTML 可以运行原有演示流程。AI 视觉训练入口使用 ES 模块，摄像头需要 localhost 或 HTTPS。部署时发布分支根目录中的网页、CSS 和 `js/`，保持相对路径即可。当前开发分支为 `feature/v2-rehabilitation-ai`，生产上线需负责人确认发布源和合并。
+用浏览器访问 `http://localhost:8000`。直接打开 HTML 可以运行原有演示流程。AI 视觉训练入口使用 ES 模块，摄像头需要 localhost 或 HTTPS。部署时仅发布 `index.html`、`styles.css` 和 `js/`，保持相对路径。当前开发分支为 `feature/v2-rehabilitation-ai`，生产上线需负责人确认发布源和合并。
 
 ## 体验流程
 
