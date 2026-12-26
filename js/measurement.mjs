@@ -35,14 +35,16 @@ export function angle(a, b, c, aspect = 1) {
 
 export function createCounter(rule) {
   let ready = false;
+  let sequence = 0;
   let cycle = null;
   return {
+    get cycleId() { return cycle?.cycleId ?? null; },
     reset() { ready = false; cycle = null; },
     step(value, time, compensation, torsoCompensation = false) {
       const atRest = rule.direction * (value - rule.rest) <= 0;
       if (!ready) { ready = atRest; return null; }
       const excursion = rule.direction * (value - rule.rest);
-      if (!cycle && excursion >= 8) cycle = { started: time, peak: value, peakAt: time, compensation: false, torso: false };
+      if (!cycle && excursion >= 8) cycle = { cycleId: ++sequence, started: time, peak: value, peakAt: time, compensation: false, torso: false };
       if (!cycle) return null;
       if (rule.direction * (value - cycle.peak) > 0) {
         cycle.peak = value;
@@ -59,7 +61,8 @@ export function createCounter(rule) {
       if (time - ended.started < limits.tooFastMs) flags.push('speed');
       if (ended.compensation) flags.push('compensation');
       if (ended.torso) flags.push('torso');
-      return { flags, peak: Math.round(ended.peak), peakAt: ended.peakAt };
+      return { flags, peak: Math.round(ended.peak), peakAt: ended.peakAt,
+        cycleId: ended.cycleId, started: ended.started, peakInnerDeg: ended.peak };
     }
   };
 }
@@ -75,6 +78,7 @@ export function createMeasurement(rule, side, options = {}) {
   const stats = { holdMs: 0, bestHoldMs: 0, frames: 0, usable: 0, min: null, max: null, reps: 0, clean: 0,
     flags: { amplitude: 0, speed: 0, compensation: 0, torso: 0 }, rejected: {} };
   const advanced = rule.seated && options.mode === 'B' ? createKneeAssessment(side, options, stats) : null;
+  if (rule.seated && !advanced) stats.cycles = [];
   Object.assign(stats, { activeFrames: 0, activeUsableFrames: 0, goodFrames: 0, activeMs: 0,
     durationMs: 0, setupMs: 0, algorithmVersion: stats.algorithmVersion ?? 'legacy-A-2.0' });
   let origin, clock, previousTime, previousUsable = false;
@@ -125,7 +129,7 @@ export function createMeasurement(rule, side, options = {}) {
     stats.durationMs = time - origin;
     features.elapsedMs = stats.durationMs;
     features.intervalMs = previousTime == null ? null : time - previousTime;
-    if (features.intervalMs <= limits.frameGapMs && features.intervalMs != null) {
+    if (features.intervalMs != null && features.intervalMs <= limits.frameGapMs) {
       if (previousUsable) stats.activeMs += features.intervalMs;
       else stats.setupMs += features.intervalMs;
     }
@@ -267,6 +271,14 @@ export function createMeasurement(rule, side, options = {}) {
     }
     const rep = advanced ? event.rep : rule.hold ? null : counter.step(smoothed, time, !rule.shortDistal && compensation, torsoCompensation);
     const rounded = Math.round(smoothed);
+    if (rule.seated && !advanced) {
+      features.cycleId = rep?.cycleId ?? counter.cycleId;
+      if (rep) {
+        stats.cycles.push({ cycleId: rep.cycleId, startMs: rep.started - origin, peakMs: rep.peakAt - origin,
+          endMs: time - origin, durationMs: time - rep.started, peakInnerDeg: rep.peakInnerDeg,
+          excursionDeg: rep.peakInnerDeg - rule.rest, returnDeg: smoothed, flags: rep.flags });
+      }
+    }
     if (!wasActive) stats.activeFrames++;
     stats.activeUsableFrames++;
     previousUsable = true;
@@ -284,8 +296,11 @@ export function createMeasurement(rule, side, options = {}) {
       trunkChange: trunkChange === null ? null : Math.round(trunkChange),
       message: features.qualityStatus === 'uncertain' ? '侧位证据不足或投影波动，限制比较。' : '测量可用 · 侧面二维角度估算' };
   }
-  return { sample, stats, interrupt() {
-    interrupt();
-    previousTime = null;
-  } };
+  return {
+    sample, stats,
+    interrupt() {
+      interrupt();
+      previousTime = null;
+    }
+  };
 }

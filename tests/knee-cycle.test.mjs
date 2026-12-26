@@ -160,3 +160,27 @@ test('same 10 Hz step exposes A and B filter delay without changing the referenc
     t.diagnostic(mode + ' step 90 to 110 deg, time from first changed sample to 108 deg: ' + delayMs + ' ms');
   }
 });
+
+test('soft projection uncertainty is distinct from hard failure and does not change history', () => {
+  const m = rig();
+  m.run(1000,90);
+  const soft = m.frame(90,{edit:points=>points[27].y=.716});
+  assert.equal(soft.qualityStatus,'uncertain');
+  assert.equal(soft.value,90);
+  assert.ok(soft.limbRatioChange > .15 && soft.limbRatioChange < .3);
+  assert.equal(m.frame().qualityStatus,'good');
+  assert.equal(m.stats.calibrations.length,1);
+});
+
+test('B filter follows elapsed time across irregular sampling and exposes sensitivity to tau', () => {
+  for (const tauMs of [70,100,160]) {
+    const m = rig({config:{tauMs}});
+    m.run(900,90);
+    for (const at of [870,1010,1050,1220]) {
+      const frame = m.frame(110,{at});
+      const expected = 110 - 20*Math.exp(-(at-800)/tauMs);
+      assert.ok(Math.abs(frame.filteredAngleDeg - expected)<1e-8);
+    }
+  }
+  assert.throws(()=>rig({config:{tauMs:0}}));
+});

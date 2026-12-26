@@ -41,13 +41,13 @@ export function createKneeAssessment(side, options, stats) {
     ? options.target : null;
   Object.assign(stats, { cycles: [], calibrations: [], target, algorithmVersion: config.version });
   stats.flags.measurement = 0;
-  let window = [];
+  let samples = [];
   let reference;
   let torso, thigh, cycle, last, returnedAt;
   let sequence = 0;
 
   function reset() {
-    window = [];
+    samples = [];
     reference = cycle = last = returnedAt = null;
     torso = detector(config.torsoEnter, config.torsoExit, config.sustainMs);
     thigh = detector(config.thighEnter, config.thighExit, config.sustainMs);
@@ -56,27 +56,27 @@ export function createKneeAssessment(side, options, stats) {
 
   function calibrate(frame) {
     const fields = ['value','trunk','orientation','ratio','scale'];
-    const first = window[0];
+    const first = samples[0];
     if (first && (['value','trunk','orientation'].some(key =>
         Math.abs(frame[key] - first[key]) > config.driftDeg) ||
         Math.abs(frame.scale / first.scale - 1) > config.scaleChange ||
-        Math.abs(frame.ratio / first.ratio - 1) > config.softRatioChange)) window = [];
-    window.push(frame);
-    if (window.length < config.calibrationFrames || frame.time - window[0].time < config.calibrationMs) return;
+        Math.abs(frame.ratio / first.ratio - 1) > config.softRatioChange)) samples = [];
+    samples.push(frame);
+    if (samples.length < config.calibrationFrames || frame.time - samples[0].time < config.calibrationMs) return;
     reference = { calibrationId: stats.calibrations.length + 1, side, aspect: frame.aspect,
-      elapsedMs: frame.elapsedMs, mad: {}, viewEvidence: window.every(f => f.good) ? 'proxy' : 'unknown' };
+      elapsedMs: frame.elapsedMs, mad: {}, viewEvidence: samples.every(f => f.good) ? 'proxy' : 'unknown' };
     for (const key of fields) {
-      const values = window.map(f => f[key]);
+      const values = samples.map(f => f[key]);
       reference[key] = median(values);
       reference.mad[key] = mad(values, reference[key]);
     }
     stats.calibrations.push(reference);
-    window = [];
+    samples = [];
   }
 
   function step(frame) {
     if (!reference) {
-      if (!frame.rest) window = [];
+      if (!frame.rest) samples = [];
       else calibrate(frame);
       if (!reference) return null;
     }

@@ -26,3 +26,20 @@
 #kneeReplayChart { width: 100%; max-width: 760px; height: auto; }
 #kneeReplay { min-width: 0; }
 #kneeReplay[hidden], #kneeReplayTools[hidden], #kneeReplayChart[hidden] { display: none; }
+
+.tool-panel[hidden], .tool-controls[hidden] { display: none; }
+.tool-panel, .tool-controls label, .tool-panel select, .tool-panel input {
+  min-width: 0;
+  max-width: 100%;
+}
+.knee-panel {
+  padding: 16px;
+  background: var(--pale);
+  border-radius: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.knee-panel h3 { margin: 0; }
+#researchRecord { display: block; width: 100%; padding: 8px; margin-top: 6px; }
+#storageStatus { color: #8b4000; }
+#storageStatus:empty { display: none; }
