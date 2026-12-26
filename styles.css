@@ -14,3 +14,11 @@
 @media (max-width: 900px) {
   .app { grid-template-columns: minmax(0, 1fr); }
 }
+
+.movement-guide { min-width: 0; }
+.movement-guide summary { cursor: pointer; color: var(--navy); font-weight: 750; }
+.movement-guide canvas { display: block; width: 100%; max-width: 300px; margin: 10px 0; background: var(--pale); border-radius: 10px; }
+.movement-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.movement-controls input { min-width: 0; max-width: 100%; accent-color: var(--navy); }
+.movement-guide ol { margin: 8px 0; padding-left: 1.5em; line-height: 1.65; }
+.movement-guide a { display: inline-block; margin-top: 8px; color: var(--navy); }
