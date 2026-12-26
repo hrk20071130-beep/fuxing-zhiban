@@ -1,3 +1,4 @@
+import { createGuidance } from './guidance.mjs';
 import { createCamera } from './camera.mjs';
 import { createMeasurement, flagLabels, rules } from './measurement.mjs';
 
@@ -214,7 +215,7 @@ const movement = {
   knee: '通过髋、膝、踝关键点记录坐位时小腿抬起和放下。'
 };
 visionLibrary = Object.entries(rules).map(([id, rule]) => ({
-  id, name: rule.label, mode: 'vision', description: movement[id]
+  id, name: rule.label, mode: 'vision', description: movement[id], guidance: () => createGuidance(id)
 }));
 byId('visionFilter').hidden = false;
 renderLibrary();

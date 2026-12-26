@@ -115,6 +115,9 @@
         '<button type="button" class="secondary" data-favorite="' + exercise.id + '" aria-label="收藏 ' +
         exercise.name + '" aria-pressed="' + favorite + '">' + (favorite ? '已收藏' : '收藏') + '</button></article>';
     }).join('');
+    for (const [index, exercise] of items.entries()) {
+      if (exercise.guidance) container.children[index].append(exercise.guidance());
+    }
     $('#libraryEmpty').hidden = items.length > 0;
     if (!items.length) showText('libraryEmptyText', filter === 'favorite' ? '还没有收藏。可以先浏览全部动作。' : '此分类暂无动作。');
     if (focused) (container.querySelector('[data-favorite="' + focused + '"]') || $('#libraryFilter')).focus();
