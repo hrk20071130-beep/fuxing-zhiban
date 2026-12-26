@@ -21,10 +21,14 @@
   function currentAssessment() {
     return state.assessment?.day === dateKey() ? state.assessment : null;
   }
-  function recordAssessment(pain, fatigue, symptom) {
+  function recordAssessment(pain, fatigue, symptom, source = 'self') {
     const result = assess(pain, fatigue, symptom);
-    state.assessment = { day: dateKey(), pain, fatigue, symptom, ...result };
+    state.assessment = { day: dateKey(), pain, fatigue, symptom, source, ...result };
     save();
+    if (result.band === 'high' && session && !session.status) {
+      finish('partial');
+      showText('finishTitle', '训练已暂停，请查看状态评估中的安全提示');
+    }
     return result;
   }
   function save() {
@@ -38,9 +42,13 @@
     document.dispatchEvent(new Event('rehab:state'));
     return persisted;
   }
+  function assessmentPlan(evaluation) {
+    if (evaluation?.source === 'webmcp' && evaluation.band !== 'high') return outcomes.pending;
+    return outcomes[evaluation?.band || 'pending'];
+  }
   function renderPlan() {
     const evaluation = currentAssessment();
-    const outcome = outcomes[evaluation?.band || 'pending'];
+    const outcome = assessmentPlan(evaluation);
     showText('planStatus', outcome.label);
     showText('planSummary', outcome.detail);
     showText('planCount', outcome.items.length ? outcome.items.length + ' 个演示动作' : '');
@@ -131,8 +139,11 @@
       card.append(heading, summary);
       if (entry.progress) {
         const detail = document.createElement('p');
-        detail.textContent = entry.progress.map(item => exercises.find(exercise => exercise.id === item.id)?.name +
-          ' ' + (item.reps ? item.reps + ' 次' : item.seconds + ' 秒')).join(' · ');
+        detail.textContent = entry.progress.map(item => {
+          const exercise = exercises.find(candidate => candidate.id === item.id);
+          const amount = exercise?.mode === 'time' ? item.seconds + ' 秒' : item.reps + ' 次';
+          return (exercise?.name || item.id) + ' ' + amount;
+        }).join(' · ');
         card.append(detail);
       }
       return card;
@@ -147,7 +158,7 @@
     const header = ['日期', '状态', '完成动作', '计划动作', '训练前疼痛', '训练后疼痛', '训练前疲劳', '训练后疲劳', '记录来源', '动作计次及计时'];
     const lines = entries.map(entry => [
       entry.day, statusLabel(entry), entry.completed, entry.planned,
-      entry.before.pain, (entry.after?.pain ?? '未填写'), entry.before.fatigue, (entry.after?.fatigue ?? ''), '演示',
+      entry.before.pain, (entry.after?.pain ?? ''), entry.before.fatigue, (entry.after?.fatigue ?? ''), '演示',
       (entry.progress || []).map(item => item.id + ':' + item.reps + '次/' + item.seconds + '秒').join(' | ')
     ].join(','));
     const blob = new Blob(['\uFEFF' + [header.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -261,7 +272,7 @@
   }
   $('#startTraining').onclick = () => {
     const before = currentAssessment();
-    const items = outcomes[before?.band || 'pending'].items;
+    const items = assessmentPlan(before).items;
     if (!items.length || session) return;
     session = { before, items, completed: 0, status: null,
       progress: items.map(({ id }) => ({ id, reps: 0, seconds: 0 })) };
@@ -348,7 +359,13 @@
       execute: ({ pain, fatigue, symptom }) => {
         if (![pain, fatigue].every(value => Number.isInteger(value) && value >= 0 && value <= 10) ||
             !symptoms.includes(symptom)) throw new Error('请输入有效的评估数据');
-        return recordAssessment(pain, fatigue, symptom);
+        const decision = assess(pain, fatigue, symptom);
+        const current = currentAssessment();
+        const levels = ['low', 'mid', 'high'];
+        if (current && levels.indexOf(decision.band) < levels.indexOf(current.band)) {
+          return { band: current.band, rule: '原安全分级已保留，请由用户在页面重新自评。' };
+        }
+        return recordAssessment(pain, fatigue, symptom, 'webmcp');
       },
       annotations: { readOnlyHint: false }
     });

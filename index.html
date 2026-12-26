@@ -61,7 +61,7 @@
     <section id="vision" class="view">
       <article class="card panel tool-panel">
         <h2>摄像头训练</h2>
-        <p>仅用于记录已获专业人员许可的动作。请侧身面对拍摄方向，在画面中保留训练侧关节与躯干。角度来自二维图像估算。</p>
+        <p>仅用于记录已获专业人员许可的动作。请侧身站位或坐位，让摄像头从侧面拍摄，在画面中保留训练侧关节与躯干。角度来自二维图像估算。</p>
         <p id="visionGate"></p>
         <div class="tool-controls">
           <label>动作<select id="visionExercise"><option value="elbow">肘关节屈伸</option><option value="knee">坐位膝关节伸展</option></select></label>
@@ -97,7 +97,9 @@
           <button class="secondary" id="visionExport" disabled>导出视觉记录 CSV</button>
         </div>
         <p id="visionSummary"></p>
+        <p id="visionTotals"></p>
         <p id="visionBaseline"></p>
+        <p class="tool-note">最近 10 条角度区间 · 左端 0°，右端 180°</p>
         <div id="visionTrend" class="tool-list"></div>
       </article>
     </section>

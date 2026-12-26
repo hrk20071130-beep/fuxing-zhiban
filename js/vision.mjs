@@ -24,7 +24,11 @@ let session;
 let active = false;
 let visible = false;
 let stoppedForSymptoms = false;
-const permitted = () => currentAssessment()?.band === 'low' && !stoppedForSymptoms;
+let lastCycleFeedback = '';
+function permitted() {
+  const assessment = currentAssessment();
+  return assessment?.band === 'low' && assessment.source !== 'webmcp' && !stoppedForSymptoms;
+}
 const camera = createCamera(stage.querySelector('video'), stage.querySelector('canvas'), onFrame, onState);
 
 function updateControls() {
@@ -42,13 +46,17 @@ function onState(message, running) {
   active = running;
   status.textContent = message;
   stage.hidden = !running;
-  if (!running) clearMeasurement();
+  if (!running) {
+    clearMeasurement();
+    if (session && !session.measurement.stats.frames) session = null;
+  }
   updateControls();
 }
 
 function clearMeasurement() {
   session?.measurement.interrupt();
   metrics.textContent = '角度 — · 关键点可见性 —';
+  lastCycleFeedback = '';
   feedback.textContent = '';
   if (speech.checked) window.speechSynthesis?.cancel();
 }
@@ -71,10 +79,12 @@ function onFrame(points, aspect, time) {
     ' · 关键点可见性 ' + (result.visibility === null ? '—' : Math.round(result.visibility*100) + '%') +
     ' · 计次 ' + stats.reps + (result.value === undefined ? '' : ' · 范围 ' + stats.min + '–' + stats.max + '°');
   if (result.value === undefined) {
+    lastCycleFeedback = '';
     feedback.textContent = '测量暂不可用。';
     if (speech.checked) window.speechSynthesis?.cancel();
   } else if (result.rep) {
-    feedback.textContent = result.rep.flags.map(key => flagLabels[key]).join('、') || '本次动作周期通过原型规则。';
+    lastCycleFeedback = result.rep.flags.map(key => flagLabels[key]).join('、') || '本次动作周期通过原型规则。';
+    feedback.textContent = lastCycleFeedback;
     if (speech.checked && !window.speechSynthesis.speaking) {
       const cue = new SpeechSynthesisUtterance(feedback.textContent);
       cue.lang = 'zh-CN';
@@ -84,7 +94,7 @@ function onFrame(points, aspect, time) {
   } else if (result.compensation) {
     feedback.textContent = flagLabels.compensation;
   } else {
-    feedback.textContent = '';
+    feedback.textContent = lastCycleFeedback;
   }
   if (save.disabled) updateControls();
 }
@@ -95,10 +105,7 @@ start.onclick = () => {
     measurement: createMeasurement(rules[exercise.value], side.value) };
   camera.start();
 };
-pause.onclick = () => {
-  pauseCamera('已暂停，摄像头已关闭。');
-  if (session && !session.measurement.stats.frames) { session = null; updateControls(); }
-};
+pause.onclick = () => pauseCamera('已暂停，摄像头已关闭。');
 
 function saveSession(reason) {
   const stats = session?.measurement.stats;
@@ -147,6 +154,10 @@ const formatFlags = flags => Object.entries(flagLabels).map(([key, label]) => la
 function renderReport() {
   const rows = selected();
   const last = rows.at(-1);
+  const totals = rows.reduce((sum, row) => ({ reps: sum.reps+row.reps, clean: sum.clean+row.clean }), { reps: 0, clean: 0 });
+  byId('visionTotals').textContent = rows.length ?
+    '该动作与侧别累计 ' + rows.length + ' 条记录 · ' + totals.reps + ' 次 · 原型规则通过 ' +
+    (totals.reps ? Math.round(100*totals.clean/totals.reps) + '%' : '—') : '';
   byId('visionExport').disabled = !last;
   byId('visionSummary').textContent = last ?
     '康复师摘要 · ' + last.day + ' · ' + rules[last.exercise].label + ' · ' + (last.side === 'left' ? '左侧' : '右侧') +
@@ -169,12 +180,14 @@ function renderReport() {
       ' · ' + row.reps + ' 次 · 可用帧 ' + quality(row) + '%';
     item.append(label);
     if (row.usable) {
-      const meter = document.createElement('meter');
-      meter.min = 0;
-      meter.max = 180;
-      meter.value = range(row);
-      meter.setAttribute('aria-label', '角度跨度 ' + range(row) + ' 度');
-      item.append(meter);
+      const scale = document.createElement('div');
+      scale.className = 'angle-scale';
+      scale.setAttribute('aria-hidden', 'true');
+      const interval = document.createElement('span');
+      interval.style.left = row.min/180*100 + '%';
+      interval.style.width = range(row)/180*100 + '%';
+      scale.append(interval);
+      item.append(scale);
     }
     return item;
   }));
