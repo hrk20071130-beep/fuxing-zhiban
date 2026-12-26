@@ -149,3 +149,14 @@ test('fast cycle flagged and half cycles never bridge a loss, pause or recalibra
     assert.equal(track.stats.reps,1);
   }
 });
+
+test('same 10 Hz step exposes A and B filter delay without changing the reference', t => {
+  for (const mode of ['A','B']) {
+    const m = rig({ mode });
+    m.run(1200,90);
+    const samples = Array.from({length:8},() => m.frame(110));
+    const delayMs = samples.findIndex(r => r.filteredAngleDeg >= 108) * 100;
+    assert.equal(delayMs,mode === 'A' ? 500 : 200);
+    t.diagnostic(mode + ' step 90 to 110 deg, time from first changed sample to 108 deg: ' + delayMs + ' ms');
+  }
+});
