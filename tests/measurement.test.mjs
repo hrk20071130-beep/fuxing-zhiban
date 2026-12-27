@@ -166,3 +166,52 @@ test('wall hold counts only valid consecutive frames and preserves longest separ
   assert.equal(track.stats.bestHoldMs, 600);
   assert.equal(track.stats.reps, 0);
 });
+
+function adaptiveTrial(mode = 'C') {
+  const track = createMeasurement(rules.knee, 'right', { mode });
+  const points = [];
+  for (const [i,x,y] of [[0,.4,.12],[12,.4,.24],[24,.4,.5],[26,.58,.5]]) {
+    points[i] = { x,y,visibility:.95 };
+  }
+  let time = -100;
+  const sample = (value, visibility = .95) => {
+    const rad = (180-value)*Math.PI/180;
+    points[28] = { x:.58+.18*Math.cos(rad), y:.5+.18*Math.sin(rad), visibility };
+    return track.sample(points,1,time+=100);
+  };
+  const repeat = (value, count) => {
+    let result;
+    for (let i = 0; i < count; i++) result = sample(value);
+    return result;
+  };
+  return { track,sample,repeat };
+}
+
+test('C calibrates at a stable 118° seated rest and requires a full return', () => {
+  const { track, sample, repeat } = adaptiveTrial();
+  const historical = adaptiveTrial('B');
+  assert.equal(historical.repeat(118,12).code,'setup');
+  assert.equal(repeat(165,8).code,'calibration_posture');
+  sample(144);
+  sample(130);
+  assert.equal(repeat(118,8).value,118);
+  assert.equal(track.stats.calibrations.length,1);
+  for (const angle of [131,145,157,168]) sample(angle);
+  repeat(168,5);
+  assert.equal(track.stats.reps,0);
+  for (const angle of [153,140,128,118]) sample(angle);
+  repeat(118,8);
+  assert.equal(track.stats.reps,1);
+});
+
+test('C discards interrupted movement and requires renewed calibration', () => {
+  const { track, sample, repeat } = adaptiveTrial();
+  repeat(118,8);
+  for (const angle of [131,145,157,168]) sample(angle);
+  assert.equal(sample(168,.2).code,'occluded');
+  assert.equal(repeat(168,8).code,'calibration_posture');
+  for (const angle of [153,140,128,118]) sample(angle);
+  repeat(118,8);
+  assert.equal(track.stats.calibrations.length,2);
+  assert.equal(track.stats.reps,0);
+});

@@ -1,8 +1,12 @@
-# 复行智伴 V2.1 · 坐位伸膝评估原型
+# 复行智伴 V2.2.2 · 坐位伸膝与公开数据验证
 
-V2.1 在六项视觉动作、手工演示、自评、计划、收藏、打卡、档案和报告基础上，增加坐位伸膝的时序评估、同源 A/B、个人参考和自愿科研导出。
+[打开训练原型](https://hrk20071130-beep.github.io/fuxing-zhiban/) · [版本发布](https://github.com/hrk20071130-beep/fuxing-zhiban/releases/tag/v2.2.2) · [外部验证报告](docs/V2.2.2-VALIDATION.md) · [数据来源与许可](docs/V2.2.2-SOURCES.md)
 
-[GitHub Pages 生产页面](https://hrk20071130-beep.github.io/fuxing-zhiban/) 于 2026-12-26 核对为 V2.0，最新成功构建 502288d。V2.1 位于 `feature/v2.1-knee-assessment`，待评审。
+训练端提供六项视觉动作、手工训练、自评、计划、收藏、打卡、档案和报告。坐位伸膝支持 A/B 对照、个人参考和自愿科研导出。
+
+V2.2.2 发布离线研究工具与聚合结果。实验算法 C 在 UL-RED 外部测试组检出 4/40 个光学规则周期，仍有大量漏检。站立角度校准和穿戴传感器分类独立评估。各实验均为技术验证，尚无临床有效性结论。
+
+[初始公开数据验证](docs/V2.2-VALIDATION.md) · [自适应校准实验](docs/V2.2.1-ADAPTIVE-VALIDATION.md) · [外部验证协议](docs/V2.2.2-PROTOCOL.md)
 
 ## 本地运行
 

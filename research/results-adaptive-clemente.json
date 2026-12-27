@@ -1,0 +1,488 @@
+{
+  "protocol": "clemente-adaptive-p1",
+  "md5": "89a21b4281b0fed32bbb7d9854b2c3aa",
+  "development-knee": {
+    "people": 5,
+    "frames": 2499,
+    "planned": 70,
+    "expected": 81,
+    "reference": "Qualisys shank cycles",
+    "opticalRowShortfall": 0,
+    "segment": {
+      "n": 2339,
+      "mae": 7.230458543227621,
+      "rmse": 9.58054869604445,
+      "bias": -4.048101233144903
+    },
+    "aligned": 5,
+    "minR": 0.8154903666970875,
+    "setupDiagnostic": {
+      "eligible": 167,
+      "recordingsWithNineConsecutive": 2,
+      "recordingsWithNoEligible": 1
+    },
+    "opticalSensitivity": {
+      "rest15Peak50": 81,
+      "rest25Peak40": 81
+    },
+    "paired": {
+      "AB": {
+        "A": {
+          "n": 588,
+          "mae": 7.163049543606885,
+          "rmse": 8.702311604071319,
+          "bias": 1.551802312602163
+        },
+        "B": {
+          "n": 588,
+          "mae": 3.699841933881718,
+          "rmse": 4.328672591782424,
+          "bias": 1.636836326207604
+        }
+      },
+      "AC": {
+        "A": {
+          "n": 596,
+          "mae": 7.108561018407513,
+          "rmse": 8.651287146202879,
+          "bias": 1.5726325421813778
+        },
+        "C": {
+          "n": 596,
+          "mae": 3.6868058598195965,
+          "rmse": 4.311193585992915,
+          "bias": 1.6514916025840625
+        }
+      },
+      "BC": {
+        "B": {
+          "n": 588,
+          "mae": 3.699841933881718,
+          "rmse": 4.328672591782424,
+          "bias": 1.636836326207604
+        },
+        "C": {
+          "n": 588,
+          "mae": 3.699841933881718,
+          "rmse": 4.328672591782424,
+          "bias": 1.636836326207604
+        }
+      }
+    },
+    "BSensitivity": [
+      {
+        "label": "window400ms",
+        "usable": 721,
+        "calibrated": 2,
+        "rejected": {
+          "setup": 1763,
+          "frontal": 15
+        }
+      },
+      {
+        "label": "rest135deg",
+        "usable": 799,
+        "calibrated": 3,
+        "rejected": {
+          "setup": 1685,
+          "frontal": 15
+        }
+      },
+      {
+        "label": "both",
+        "usable": 1747,
+        "calibrated": 4,
+        "rejected": {
+          "setup": 737,
+          "frontal": 15
+        }
+      },
+      {
+        "label": "yaw-15",
+        "usable": 715,
+        "calibrated": 2,
+        "rejected": {
+          "setup": 1771,
+          "frontal": 13
+        }
+      },
+      {
+        "label": "yaw15",
+        "usable": 0,
+        "calibrated": 0,
+        "rejected": {
+          "setup": 2487,
+          "frontal": 12
+        }
+      }
+    ],
+    "A": {
+      "usable": 596,
+      "coverage": 0.2384953981592637,
+      "rejected": {
+        "unstable": 21,
+        "setup": 1867,
+        "frontal": 15
+      },
+      "events": {
+        "predicted": 10,
+        "bias": -71,
+        "absolute": 71,
+        "absoluteRate": 0.8765432098765432,
+        "tp": 10,
+        "fp": 0,
+        "fn": 71,
+        "precision": 1,
+        "recall": 0.12345679012345678,
+        "f1": 0.21978021978021978
+      },
+      "projection": {
+        "n": 596,
+        "mae": 7.108561018407513,
+        "rmse": 8.651287146202879,
+        "bias": 1.5726325421813778
+      },
+      "common": {
+        "n": 588,
+        "mae": 7.163049543606885,
+        "rmse": 8.702311604071319,
+        "bias": 1.551802312602163
+      },
+      "activeFrames": 938,
+      "activeUsable": 194,
+      "activeCoverage": 0.2068230277185501,
+      "calibration": {
+        "successful": 2,
+        "total": 5,
+        "rate": 0.4,
+        "meanFirstMs": 20050
+      }
+    },
+    "B": {
+      "usable": 588,
+      "coverage": 0.23529411764705882,
+      "rejected": {
+        "setup": 1896,
+        "frontal": 15
+      },
+      "events": {
+        "predicted": 13,
+        "bias": -68,
+        "absolute": 68,
+        "absoluteRate": 0.8395061728395061,
+        "tp": 12,
+        "fp": 1,
+        "fn": 69,
+        "precision": 0.9230769230769231,
+        "recall": 0.14814814814814814,
+        "f1": 0.2553191489361702
+      },
+      "projection": {
+        "n": 588,
+        "mae": 3.699841933881718,
+        "rmse": 4.328672591782424,
+        "bias": 1.636836326207604
+      },
+      "common": {
+        "n": 588,
+        "mae": 3.699841933881718,
+        "rmse": 4.328672591782424,
+        "bias": 1.636836326207604
+      },
+      "activeFrames": 938,
+      "activeUsable": 194,
+      "activeCoverage": 0.2068230277185501,
+      "calibration": {
+        "successful": 2,
+        "total": 5,
+        "rate": 0.4,
+        "meanFirstMs": 20450
+      }
+    },
+    "C": {
+      "usable": 1751,
+      "coverage": 0.7006802721088435,
+      "rejected": {
+        "calibration_posture": 630,
+        "calibration_window": 78,
+        "calibration_velocity": 16,
+        "calibration_drift": 9,
+        "frontal": 15
+      },
+      "events": {
+        "predicted": 59,
+        "bias": -22,
+        "absolute": 22,
+        "absoluteRate": 0.2716049382716049,
+        "tp": 58,
+        "fp": 1,
+        "fn": 23,
+        "precision": 0.9830508474576272,
+        "recall": 0.7160493827160493,
+        "f1": 0.8285714285714286
+      },
+      "projection": {
+        "n": 1751,
+        "mae": 3.1666919775625995,
+        "rmse": 3.8394132261924185,
+        "bias": 1.031030411890191
+      },
+      "common": {
+        "n": 588,
+        "mae": 3.699841933881718,
+        "rmse": 4.328672591782424,
+        "bias": 1.636836326207604
+      },
+      "activeFrames": 938,
+      "activeUsable": 714,
+      "activeCoverage": 0.7611940298507462,
+      "calibration": {
+        "successful": 4,
+        "total": 5,
+        "rate": 0.8,
+        "meanFirstMs": 6700
+      }
+    }
+  },
+  "test-knee": {
+    "people": 3,
+    "frames": 1513,
+    "planned": 42,
+    "expected": 41,
+    "reference": "Qualisys shank cycles",
+    "opticalRowShortfall": 26,
+    "segment": {
+      "n": 1513,
+      "mae": 8.23609531458451,
+      "rmse": 11.316453076959267,
+      "bias": -7.212977904412842
+    },
+    "aligned": 3,
+    "minR": 0.9612249160176234,
+    "setupDiagnostic": {
+      "eligible": 37,
+      "recordingsWithNineConsecutive": 1,
+      "recordingsWithNoEligible": 1
+    },
+    "opticalSensitivity": {
+      "rest15Peak50": 41,
+      "rest25Peak40": 41
+    },
+    "paired": {
+      "AB": {
+        "A": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "B": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        }
+      },
+      "AC": {
+        "A": {
+          "n": 422,
+          "mae": 5.3619256395086055,
+          "rmse": 7.0591684890445325,
+          "bias": 1.5515117172806465
+        },
+        "C": {
+          "n": 422,
+          "mae": 3.0070268274578016,
+          "rmse": 3.5111261957375017,
+          "bias": 1.5870567409773284
+        }
+      },
+      "BC": {
+        "B": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "C": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        }
+      }
+    },
+    "BSensitivity": [
+      {
+        "label": "window400ms",
+        "usable": 423,
+        "calibrated": 1,
+        "rejected": {
+          "setup": 1089,
+          "jump": 1
+        }
+      },
+      {
+        "label": "rest135deg",
+        "usable": 813,
+        "calibrated": 3,
+        "rejected": {
+          "setup": 699,
+          "jump": 1
+        }
+      },
+      {
+        "label": "both",
+        "usable": 1145,
+        "calibrated": 3,
+        "rejected": {
+          "setup": 367,
+          "jump": 1
+        }
+      },
+      {
+        "label": "yaw-15",
+        "usable": 0,
+        "calibrated": 0,
+        "rejected": {
+          "setup": 1512,
+          "jump": 1
+        }
+      },
+      {
+        "label": "yaw15",
+        "usable": 0,
+        "calibrated": 0,
+        "rejected": {
+          "setup": 1512,
+          "jump": 1
+        }
+      }
+    ],
+    "A": {
+      "usable": 422,
+      "coverage": 0.278916060806345,
+      "rejected": {
+        "unstable": 12,
+        "setup": 1079
+      },
+      "events": {
+        "predicted": 0,
+        "bias": -41,
+        "absolute": 41,
+        "absoluteRate": 1,
+        "tp": 0,
+        "fp": 0,
+        "fn": 41,
+        "precision": null,
+        "recall": 0,
+        "f1": 0
+      },
+      "projection": {
+        "n": 422,
+        "mae": 5.3619256395086055,
+        "rmse": 7.0591684890445325,
+        "bias": 1.5515117172806465
+      },
+      "common": {
+        "n": 0,
+        "mae": null,
+        "rmse": null,
+        "bias": null
+      },
+      "activeFrames": 656,
+      "activeUsable": 214,
+      "activeCoverage": 0.32621951219512196,
+      "calibration": {
+        "successful": 1,
+        "total": 3,
+        "rate": 0.3333333333333333,
+        "meanFirstMs": 19900
+      }
+    },
+    "B": {
+      "usable": 0,
+      "coverage": 0,
+      "rejected": {
+        "setup": 1512,
+        "jump": 1
+      },
+      "events": {
+        "predicted": 0,
+        "bias": -41,
+        "absolute": 41,
+        "absoluteRate": 1,
+        "tp": 0,
+        "fp": 0,
+        "fn": 41,
+        "precision": null,
+        "recall": 0,
+        "f1": 0
+      },
+      "projection": {
+        "n": 0,
+        "mae": null,
+        "rmse": null,
+        "bias": null
+      },
+      "common": {
+        "n": 0,
+        "mae": null,
+        "rmse": null,
+        "bias": null
+      },
+      "activeFrames": 656,
+      "activeUsable": 0,
+      "activeCoverage": 0,
+      "calibration": {
+        "successful": 0,
+        "total": 3,
+        "rate": 0,
+        "meanFirstMs": null
+      }
+    },
+    "C": {
+      "usable": 1270,
+      "coverage": 0.8393919365499009,
+      "rejected": {
+        "calibration_posture": 207,
+        "calibration_window": 24,
+        "calibration_velocity": 11,
+        "jump": 1
+      },
+      "events": {
+        "predicted": 22,
+        "bias": -19,
+        "absolute": 19,
+        "absoluteRate": 0.4634146341463415,
+        "tp": 22,
+        "fp": 0,
+        "fn": 19,
+        "precision": 1,
+        "recall": 0.5365853658536586,
+        "f1": 0.6984126984126984
+      },
+      "projection": {
+        "n": 1270,
+        "mae": 3.077934806049796,
+        "rmse": 3.752112126414215,
+        "bias": 1.5366861010103114
+      },
+      "common": {
+        "n": 0,
+        "mae": null,
+        "rmse": null,
+        "bias": null
+      },
+      "activeFrames": 656,
+      "activeUsable": 544,
+      "activeCoverage": 0.8292682926829268,
+      "calibration": {
+        "successful": 3,
+        "total": 3,
+        "rate": 1,
+        "meanFirstMs": 7133.333333333333
+      }
+    }
+  }
+}

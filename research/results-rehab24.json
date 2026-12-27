@@ -1,0 +1,757 @@
+{
+  "versions": {
+    "A": "502288d932aad58fe1fffd6d90eb255dbc48dfb6",
+    "B": "506731c64facc0f1bb255ffb19ec5a698b8a981f"
+  },
+  "protocol": "rehab24-p1",
+  "skeleton": {
+    "development-elbow": {
+      "people": 6,
+      "recordings": 6,
+      "windows": 67,
+      "flagged": 0,
+      "frames": 2420,
+      "missingReference": 0,
+      "raw": {
+        "n": 2420,
+        "mae": 5.463866057337098,
+        "rmse": 8.501548795022536,
+        "bias": 4.837623309491093
+      },
+      "A": {
+        "usable": 2417,
+        "coverage": 0.9987603305785124,
+        "rejected": {
+          "unstable": 3
+        },
+        "angles": {
+          "n": 2417,
+          "mae": 11.524426950997405,
+          "rmse": 14.506263585938527,
+          "bias": 4.933380971573257
+        },
+        "common": {
+          "n": 2417,
+          "mae": 11.524426950997405,
+          "rmse": 14.506263585938527,
+          "bias": 4.933380971573257
+        },
+        "events": {
+          "expected": 67,
+          "predicted": 66,
+          "bias": -1,
+          "meanAbsoluteCountError": 0.014925373134328358,
+          "tp": 66,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9850746268656716,
+          "f1": 0.9924812030075187
+        }
+      },
+      "B": {
+        "usable": 2417,
+        "coverage": 0.9987603305785124,
+        "rejected": {
+          "unstable": 3
+        },
+        "angles": {
+          "n": 2417,
+          "mae": 11.524426950997405,
+          "rmse": 14.506263585938527,
+          "bias": 4.933380971573257
+        },
+        "common": {
+          "n": 2417,
+          "mae": 11.524426950997405,
+          "rmse": 14.506263585938527,
+          "bias": 4.933380971573257
+        },
+        "events": {
+          "expected": 67,
+          "predicted": 66,
+          "bias": -1,
+          "meanAbsoluteCountError": 0.014925373134328358,
+          "tp": 66,
+          "fp": 0,
+          "fn": 1,
+          "precision": 1,
+          "recall": 0.9850746268656716,
+          "f1": 0.9924812030075187
+        }
+      }
+    },
+    "development-knee": {
+      "people": 6,
+      "recordings": 6,
+      "windows": 130,
+      "flagged": 0,
+      "frames": 4218,
+      "missingReference": 0,
+      "raw": {
+        "n": 4218,
+        "mae": 19.041430522394112,
+        "rmse": 32.13109864857829,
+        "bias": 19.041140563972842
+      },
+      "A": {
+        "usable": 2084,
+        "coverage": 0.49407302038880985,
+        "rejected": {
+          "setup": 959,
+          "frontal": 987,
+          "unstable": 151,
+          "projection": 30,
+          "too_small": 7
+        },
+        "angles": {
+          "n": 2084,
+          "mae": 10.951277020839495,
+          "rmse": 13.22213717504962,
+          "bias": 2.570422242466023
+        },
+        "common": {
+          "n": 226,
+          "mae": 10.318111770862407,
+          "rmse": 11.851909868032468,
+          "bias": 0.5641516782546936
+        },
+        "events": {
+          "expected": 0,
+          "predicted": 34,
+          "bias": 34,
+          "meanAbsoluteCountError": 0.26153846153846155,
+          "falseWindows": 34,
+          "falseWindowRate": 0.26153846153846155,
+          "noOutputWindows": 63
+        }
+      },
+      "B": {
+        "usable": 226,
+        "coverage": 0.05357989568515884,
+        "rejected": {
+          "setup": 2969,
+          "frontal": 987,
+          "projection": 29,
+          "too_small": 7
+        },
+        "angles": {
+          "n": 226,
+          "mae": 3.6120372508005696,
+          "rmse": 4.221108916136426,
+          "bias": 0.8561870764847823
+        },
+        "common": {
+          "n": 226,
+          "mae": 3.6120372508005696,
+          "rmse": 4.221108916136426,
+          "bias": 0.8561870764847823
+        },
+        "events": {
+          "expected": 0,
+          "predicted": 5,
+          "bias": 5,
+          "meanAbsoluteCountError": 0.038461538461538464,
+          "falseWindows": 5,
+          "falseWindowRate": 0.038461538461538464,
+          "noOutputWindows": 123
+        }
+      }
+    },
+    "development-knee-profile": {
+      "people": 6,
+      "recordings": 6,
+      "windows": 67,
+      "flagged": 0,
+      "frames": 2215,
+      "missingReference": 0,
+      "raw": {
+        "n": 2215,
+        "mae": 2.9089494933740587,
+        "rmse": 4.124339873870677,
+        "bias": 2.9083973287596545
+      },
+      "A": {
+        "usable": 2075,
+        "coverage": 0.9367945823927766,
+        "rejected": {
+          "setup": 140
+        },
+        "angles": {
+          "n": 2075,
+          "mae": 10.870836008457843,
+          "rmse": 13.078262943341414,
+          "bias": 2.453630534660104
+        },
+        "common": {
+          "n": 226,
+          "mae": 10.318111770862407,
+          "rmse": 11.851909868032468,
+          "bias": 0.5641516782546936
+        },
+        "events": {
+          "expected": 0,
+          "predicted": 34,
+          "bias": 34,
+          "meanAbsoluteCountError": 0.5074626865671642,
+          "falseWindows": 34,
+          "falseWindowRate": 0.5074626865671642,
+          "noOutputWindows": 1
+        }
+      },
+      "B": {
+        "usable": 226,
+        "coverage": 0.10203160270880361,
+        "rejected": {
+          "setup": 1989
+        },
+        "angles": {
+          "n": 226,
+          "mae": 3.6120372508005696,
+          "rmse": 4.221108916136426,
+          "bias": 0.8561870764847823
+        },
+        "common": {
+          "n": 226,
+          "mae": 3.6120372508005696,
+          "rmse": 4.221108916136426,
+          "bias": 0.8561870764847823
+        },
+        "events": {
+          "expected": 0,
+          "predicted": 5,
+          "bias": 5,
+          "meanAbsoluteCountError": 0.07462686567164178,
+          "falseWindows": 5,
+          "falseWindowRate": 0.07462686567164178,
+          "noOutputWindows": 60
+        }
+      }
+    },
+    "development-knee-oblique": {
+      "people": 6,
+      "recordings": 6,
+      "windows": 63,
+      "flagged": 0,
+      "frames": 2003,
+      "missingReference": 0,
+      "raw": {
+        "n": 2003,
+        "mae": 36.8813933178407,
+        "rmse": 46.4249472912185,
+        "bias": 36.8813933178407
+      },
+      "A": {
+        "usable": 9,
+        "coverage": 0.0044932601098352475,
+        "rejected": {
+          "frontal": 987,
+          "unstable": 151,
+          "setup": 819,
+          "projection": 30,
+          "too_small": 7
+        },
+        "angles": {
+          "n": 9,
+          "mae": 29.49739931994154,
+          "rmse": 32.3610193565159,
+          "bias": 29.49739931994154
+        },
+        "common": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "events": {
+          "expected": 0,
+          "predicted": 0,
+          "bias": 0,
+          "meanAbsoluteCountError": 0,
+          "falseWindows": 0,
+          "falseWindowRate": 0,
+          "noOutputWindows": 62
+        }
+      },
+      "B": {
+        "usable": 0,
+        "coverage": 0,
+        "rejected": {
+          "frontal": 987,
+          "setup": 980,
+          "projection": 29,
+          "too_small": 7
+        },
+        "angles": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "common": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "events": {
+          "expected": 0,
+          "predicted": 0,
+          "bias": 0,
+          "meanAbsoluteCountError": 0,
+          "falseWindows": 0,
+          "falseWindowRate": 0,
+          "noOutputWindows": 63
+        }
+      }
+    },
+    "test-elbow": {
+      "people": 4,
+      "recordings": 4,
+      "windows": 40,
+      "flagged": 11,
+      "frames": 1595,
+      "missingReference": 401,
+      "raw": {
+        "n": 1194,
+        "mae": 7.02792071204461,
+        "rmse": 14.430525261702318,
+        "bias": 4.766780406942074
+      },
+      "A": {
+        "usable": 1561,
+        "coverage": 0.9786833855799373,
+        "rejected": {
+          "projection": 25,
+          "unstable": 9
+        },
+        "angles": {
+          "n": 1160,
+          "mae": 9.357335134682243,
+          "rmse": 12.882350509338101,
+          "bias": 3.38412946424472
+        },
+        "common": {
+          "n": 1160,
+          "mae": 9.357335134682243,
+          "rmse": 12.882350509338101,
+          "bias": 3.38412946424472
+        },
+        "events": {
+          "expected": 40,
+          "predicted": 35,
+          "bias": -5,
+          "meanAbsoluteCountError": 0.125,
+          "tp": 35,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.875,
+          "f1": 0.9333333333333333
+        }
+      },
+      "B": {
+        "usable": 1561,
+        "coverage": 0.9786833855799373,
+        "rejected": {
+          "projection": 25,
+          "unstable": 9
+        },
+        "angles": {
+          "n": 1160,
+          "mae": 9.357335134682243,
+          "rmse": 12.882350509338101,
+          "bias": 3.38412946424472
+        },
+        "common": {
+          "n": 1160,
+          "mae": 9.357335134682243,
+          "rmse": 12.882350509338101,
+          "bias": 3.38412946424472
+        },
+        "events": {
+          "expected": 40,
+          "predicted": 35,
+          "bias": -5,
+          "meanAbsoluteCountError": 0.125,
+          "tp": 35,
+          "fp": 0,
+          "fn": 5,
+          "precision": 1,
+          "recall": 0.875,
+          "f1": 0.9333333333333333
+        }
+      }
+    },
+    "test-knee": {
+      "people": 3,
+      "recordings": 3,
+      "windows": 65,
+      "flagged": 4,
+      "frames": 2240,
+      "missingReference": 143,
+      "raw": {
+        "n": 2097,
+        "mae": 18.3483260889919,
+        "rmse": 30.317627513019342,
+        "bias": 18.3483260889919
+      },
+      "A": {
+        "usable": 634,
+        "coverage": 0.2830357142857143,
+        "rejected": {
+          "setup": 923,
+          "frontal": 560,
+          "projection": 10,
+          "unstable": 113
+        },
+        "angles": {
+          "n": 634,
+          "mae": 10.537036404203329,
+          "rmse": 13.117695514522962,
+          "bias": 3.896407274413712
+        },
+        "common": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "events": {
+          "expected": 0,
+          "predicted": 13,
+          "bias": 13,
+          "meanAbsoluteCountError": 0.2,
+          "falseWindows": 13,
+          "falseWindowRate": 0.2,
+          "noOutputWindows": 44
+        }
+      },
+      "B": {
+        "usable": 0,
+        "coverage": 0,
+        "rejected": {
+          "setup": 1670,
+          "frontal": 560,
+          "projection": 10
+        },
+        "angles": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "common": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "events": {
+          "expected": 0,
+          "predicted": 0,
+          "bias": 0,
+          "meanAbsoluteCountError": 0,
+          "falseWindows": 0,
+          "falseWindowRate": 0,
+          "noOutputWindows": 65
+        }
+      }
+    },
+    "test-knee-profile": {
+      "people": 3,
+      "recordings": 3,
+      "windows": 31,
+      "flagged": 0,
+      "frames": 1060,
+      "missingReference": 0,
+      "raw": {
+        "n": 1060,
+        "mae": 3.607570443311938,
+        "rmse": 5.403075270835575,
+        "bias": 3.607570443311938
+      },
+      "A": {
+        "usable": 626,
+        "coverage": 0.590566037735849,
+        "rejected": {
+          "setup": 434
+        },
+        "angles": {
+          "n": 626,
+          "mae": 10.560978134205108,
+          "rmse": 13.149067474217931,
+          "bias": 3.835484734386232
+        },
+        "common": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "events": {
+          "expected": 0,
+          "predicted": 13,
+          "bias": 13,
+          "meanAbsoluteCountError": 0.41935483870967744,
+          "falseWindows": 13,
+          "falseWindowRate": 0.41935483870967744,
+          "noOutputWindows": 11
+        }
+      },
+      "B": {
+        "usable": 0,
+        "coverage": 0,
+        "rejected": {
+          "setup": 1060
+        },
+        "angles": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "common": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "events": {
+          "expected": 0,
+          "predicted": 0,
+          "bias": 0,
+          "meanAbsoluteCountError": 0,
+          "falseWindows": 0,
+          "falseWindowRate": 0,
+          "noOutputWindows": 31
+        }
+      }
+    },
+    "test-knee-oblique": {
+      "people": 3,
+      "recordings": 3,
+      "windows": 34,
+      "flagged": 4,
+      "frames": 1180,
+      "missingReference": 143,
+      "raw": {
+        "n": 1037,
+        "mae": 33.41602231311987,
+        "rmse": 42.76520452348236,
+        "bias": 33.41602231311987
+      },
+      "A": {
+        "usable": 8,
+        "coverage": 0.006779661016949152,
+        "rejected": {
+          "frontal": 560,
+          "projection": 10,
+          "unstable": 113,
+          "setup": 489
+        },
+        "angles": {
+          "n": 8,
+          "mae": 8.66359603156409,
+          "rmse": 10.372695837142762,
+          "bias": 8.66359603156409
+        },
+        "common": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "events": {
+          "expected": 0,
+          "predicted": 0,
+          "bias": 0,
+          "meanAbsoluteCountError": 0,
+          "falseWindows": 0,
+          "falseWindowRate": 0,
+          "noOutputWindows": 33
+        }
+      },
+      "B": {
+        "usable": 0,
+        "coverage": 0,
+        "rejected": {
+          "setup": 610,
+          "frontal": 560,
+          "projection": 10
+        },
+        "angles": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "common": {
+          "n": 0,
+          "mae": null,
+          "rmse": null,
+          "bias": null
+        },
+        "events": {
+          "expected": 0,
+          "predicted": 0,
+          "bias": 0,
+          "meanAbsoluteCountError": 0,
+          "falseWindows": 0,
+          "falseWindowRate": 0,
+          "noOutputWindows": 34
+        }
+      }
+    }
+  },
+  "video": {
+    "people": 1,
+    "recordings": 1,
+    "windows": 20,
+    "flagged": 0,
+    "frames": 758,
+    "missingReference": 0,
+    "raw": {
+      "n": 756,
+      "mae": 20.171919453136187,
+      "rmse": 28.48197125170731,
+      "bias": 20.15991722876593
+    },
+    "A": {
+      "usable": 332,
+      "coverage": 0.43799472295514513,
+      "rejected": {
+        "setup": 404,
+        "projection": 1,
+        "unstable": 13,
+        "no_pose": 2,
+        "frontal": 6
+      },
+      "angles": {
+        "n": 332,
+        "mae": 28.75053858144893,
+        "rmse": 34.67122072774176,
+        "bias": 25.98427691469386
+      },
+      "common": {
+        "n": 294,
+        "mae": 30.922544769739567,
+        "rmse": 36.49434635026154,
+        "bias": 28.67292709629006
+      },
+      "events": {
+        "expected": 0,
+        "predicted": 2,
+        "bias": 2,
+        "meanAbsoluteCountError": 0.1,
+        "falseWindows": 2,
+        "falseWindowRate": 0.1,
+        "noOutputWindows": 10
+      }
+    },
+    "B": {
+      "usable": 294,
+      "coverage": 0.38786279683377306,
+      "rejected": {
+        "setup": 455,
+        "projection": 1,
+        "no_pose": 2,
+        "frontal": 6
+      },
+      "angles": {
+        "n": 294,
+        "mae": 29.157877113981865,
+        "rmse": 35.44746061795668,
+        "bias": 28.757961109895504
+      },
+      "common": {
+        "n": 294,
+        "mae": 29.157877113981865,
+        "rmse": 35.44746061795668,
+        "bias": 28.757961109895504
+      },
+      "events": {
+        "expected": 0,
+        "predicted": 1,
+        "bias": 1,
+        "meanAbsoluteCountError": 0.05,
+        "falseWindows": 1,
+        "falseWindowRate": 0.05,
+        "noOutputWindows": 11
+      }
+    }
+  },
+  "matchedSkeleton": {
+    "people": 1,
+    "recordings": 1,
+    "windows": 20,
+    "flagged": 0,
+    "frames": 758,
+    "missingReference": 0,
+    "raw": {
+      "n": 758,
+      "mae": 20.605531415464142,
+      "rmse": 30.468701874493107,
+      "bias": 20.605531415464142
+    },
+    "A": {
+      "usable": 113,
+      "coverage": 0.14907651715039577,
+      "rejected": {
+        "setup": 506,
+        "frontal": 109,
+        "unstable": 30
+      },
+      "angles": {
+        "n": 113,
+        "mae": 12.355565452706031,
+        "rmse": 15.239908629496458,
+        "bias": 4.308463776564721
+      },
+      "common": {
+        "n": 0,
+        "mae": null,
+        "rmse": null,
+        "bias": null
+      },
+      "events": {
+        "expected": 0,
+        "predicted": 1,
+        "bias": 1,
+        "meanAbsoluteCountError": 0.05,
+        "falseWindows": 1,
+        "falseWindowRate": 0.05,
+        "noOutputWindows": 16
+      }
+    },
+    "B": {
+      "usable": 0,
+      "coverage": 0,
+      "rejected": {
+        "setup": 649,
+        "frontal": 109
+      },
+      "angles": {
+        "n": 0,
+        "mae": null,
+        "rmse": null,
+        "bias": null
+      },
+      "common": {
+        "n": 0,
+        "mae": null,
+        "rmse": null,
+        "bias": null
+      },
+      "events": {
+        "expected": 0,
+        "predicted": 0,
+        "bias": 0,
+        "meanAbsoluteCountError": 0,
+        "falseWindows": 0,
+        "falseWindowRate": 0,
+        "noOutputWindows": 20
+      }
+    }
+  }
+}
