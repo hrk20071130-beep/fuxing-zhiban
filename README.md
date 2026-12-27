@@ -2,7 +2,9 @@
 
 V2.1 在六项视觉动作、手工演示、自评、计划、收藏、打卡、档案和报告基础上，增加坐位伸膝的时序评估、同源 A/B、个人参考和自愿科研导出。
 
-[GitHub Pages 生产页面](https://hrk20071130-beep.github.io/fuxing-zhiban/) 于 2026-12-26 核对为 V2.0，最新成功构建 502288d。V2.1 位于 `feature/v2.1-knee-assessment`，待评审。
+[GitHub Pages 生产页面](https://hrk20071130-beep.github.io/fuxing-zhiban/) 于 2026-12-26 发布 [V2.1.0](https://github.com/hrk20071130-beep/fuxing-zhiban/releases/tag/v2.1.0)，已核对构建 506731c 及线上应用资源。
+
+V2.2 在独立研究分支开展[公开数据验证](docs/V2.2-VALIDATION.md)，仅使用离线研究脚本。坐位伸膝留出集暴露了校准覆盖和计次问题，结果应结合[分析方案](docs/V2.2-PROTOCOL.md)解读。
 
 ## 本地运行
 

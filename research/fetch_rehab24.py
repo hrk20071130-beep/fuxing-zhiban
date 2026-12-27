@@ -25,7 +25,9 @@ def fetch(name, span=None):
 
 def selected(name):
     if name.startswith('Ex6/'):
-        return name.endswith('-Camera18-30fps-transposed.mp4') and 'PM_126-' in name or (
+        if name.endswith('.mp4'):
+            return name == 'Ex6/PM_126-Camera18-30fps-transposed.mp4'
+        return (
             name.endswith('-30fps.npy') and '-c17-' not in name)
     return name.startswith('Ex3/') and name.endswith('-30fps.npy') and '-c18-' not in name
 

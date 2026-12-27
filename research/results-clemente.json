@@ -1,0 +1,307 @@
+{
+  "protocol": "clemente-p1",
+  "md5": "89a21b4281b0fed32bbb7d9854b2c3aa",
+  "development-knee": {
+    "people": 5,
+    "frames": 2499,
+    "planned": 70,
+    "expected": 81,
+    "reference": "Qualisys shank cycles",
+    "opticalRowShortfall": 0,
+    "segment": {
+      "n": 2339,
+      "mae": 7.230458543227621,
+      "rmse": 9.58054869604445,
+      "bias": -4.048101233144903
+    },
+    "aligned": 5,
+    "minR": 0.8154903666970875,
+    "setupDiagnostic": {
+      "eligible": 167,
+      "recordingsWithNineConsecutive": 2,
+      "recordingsWithNoEligible": 1
+    },
+    "A": {
+      "usable": 596,
+      "coverage": 0.2384953981592637,
+      "rejected": {
+        "unstable": 21,
+        "setup": 1867,
+        "frontal": 15
+      },
+      "events": {
+        "predicted": 10,
+        "bias": -71,
+        "absolute": 71,
+        "absoluteRate": 0.8765432098765432,
+        "tp": 10,
+        "fp": 0,
+        "fn": 71,
+        "precision": 1,
+        "recall": 0.12345679012345678,
+        "f1": 0.21978021978021978
+      },
+      "projection": {
+        "n": 596,
+        "mae": 7.108561018407513,
+        "rmse": 8.651287146202879,
+        "bias": 1.5726325421813778
+      },
+      "common": {
+        "n": 588,
+        "mae": 7.163049543606885,
+        "rmse": 8.702311604071319,
+        "bias": 1.551802312602163
+      }
+    },
+    "B": {
+      "usable": 588,
+      "coverage": 0.23529411764705882,
+      "rejected": {
+        "setup": 1896,
+        "frontal": 15
+      },
+      "events": {
+        "predicted": 13,
+        "bias": -68,
+        "absolute": 68,
+        "absoluteRate": 0.8395061728395061,
+        "tp": 12,
+        "fp": 1,
+        "fn": 69,
+        "precision": 0.9230769230769231,
+        "recall": 0.14814814814814814,
+        "f1": 0.2553191489361702
+      },
+      "projection": {
+        "n": 588,
+        "mae": 3.699841933881718,
+        "rmse": 4.328672591782424,
+        "bias": 1.636836326207604
+      },
+      "common": {
+        "n": 588,
+        "mae": 3.699841933881718,
+        "rmse": 4.328672591782424,
+        "bias": 1.636836326207604
+      }
+    }
+  },
+  "development-elbow": {
+    "people": 5,
+    "frames": 2215,
+    "planned": 70,
+    "expected": 70,
+    "reference": "protocol target only",
+    "opticalRowShortfall": 8,
+    "segment": {
+      "n": 2207,
+      "mae": 15.306208741585307,
+      "rmse": 17.545741018272775,
+      "bias": -15.276426830961057
+    },
+    "aligned": 5,
+    "minR": 0.9865395639941585,
+    "A": {
+      "usable": 2200,
+      "coverage": 0.9932279909706546,
+      "rejected": {
+        "unstable": 15
+      },
+      "events": {
+        "predicted": 25,
+        "bias": -45,
+        "absolute": 45,
+        "absoluteRate": 0.6428571428571429
+      },
+      "projection": {
+        "n": 2200,
+        "mae": 3.8900151547913118,
+        "rmse": 5.6480713776378675,
+        "bias": -0.3553711434472264
+      },
+      "common": {
+        "n": 2200,
+        "mae": 3.8900151547913118,
+        "rmse": 5.6480713776378675,
+        "bias": -0.3553711434472264
+      }
+    },
+    "B": {
+      "usable": 2200,
+      "coverage": 0.9932279909706546,
+      "rejected": {
+        "unstable": 15
+      },
+      "events": {
+        "predicted": 25,
+        "bias": -45,
+        "absolute": 45,
+        "absoluteRate": 0.6428571428571429
+      },
+      "projection": {
+        "n": 2200,
+        "mae": 3.8900151547913118,
+        "rmse": 5.6480713776378675,
+        "bias": -0.3553711434472264
+      },
+      "common": {
+        "n": 2200,
+        "mae": 3.8900151547913118,
+        "rmse": 5.6480713776378675,
+        "bias": -0.3553711434472264
+      }
+    }
+  },
+  "test-knee": {
+    "people": 3,
+    "frames": 1513,
+    "planned": 42,
+    "expected": 41,
+    "reference": "Qualisys shank cycles",
+    "opticalRowShortfall": 26,
+    "segment": {
+      "n": 1513,
+      "mae": 8.23609531458451,
+      "rmse": 11.316453076959267,
+      "bias": -7.212977904412842
+    },
+    "aligned": 3,
+    "minR": 0.9612249160176234,
+    "setupDiagnostic": {
+      "eligible": 37,
+      "recordingsWithNineConsecutive": 1,
+      "recordingsWithNoEligible": 1
+    },
+    "A": {
+      "usable": 422,
+      "coverage": 0.278916060806345,
+      "rejected": {
+        "unstable": 12,
+        "setup": 1079
+      },
+      "events": {
+        "predicted": 0,
+        "bias": -41,
+        "absolute": 41,
+        "absoluteRate": 1,
+        "tp": 0,
+        "fp": 0,
+        "fn": 41,
+        "precision": null,
+        "recall": 0,
+        "f1": 0
+      },
+      "projection": {
+        "n": 422,
+        "mae": 5.3619256395086055,
+        "rmse": 7.0591684890445325,
+        "bias": 1.5515117172806465
+      },
+      "common": {
+        "n": 0,
+        "mae": null,
+        "rmse": null,
+        "bias": null
+      }
+    },
+    "B": {
+      "usable": 0,
+      "coverage": 0,
+      "rejected": {
+        "setup": 1512,
+        "jump": 1
+      },
+      "events": {
+        "predicted": 0,
+        "bias": -41,
+        "absolute": 41,
+        "absoluteRate": 1,
+        "tp": 0,
+        "fp": 0,
+        "fn": 41,
+        "precision": null,
+        "recall": 0,
+        "f1": 0
+      },
+      "projection": {
+        "n": 0,
+        "mae": null,
+        "rmse": null,
+        "bias": null
+      },
+      "common": {
+        "n": 0,
+        "mae": null,
+        "rmse": null,
+        "bias": null
+      }
+    }
+  },
+  "test-elbow": {
+    "people": 3,
+    "frames": 1983,
+    "planned": 42,
+    "expected": 42,
+    "reference": "protocol target only",
+    "opticalRowShortfall": 0,
+    "segment": {
+      "n": 1955,
+      "mae": 14.258252041512097,
+      "rmse": 15.8028402495846,
+      "bias": -14.256459135745468
+    },
+    "aligned": 3,
+    "minR": 0.9891942118484071,
+    "A": {
+      "usable": 1974,
+      "coverage": 0.9954614220877458,
+      "rejected": {
+        "unstable": 9
+      },
+      "events": {
+        "predicted": 28,
+        "bias": -14,
+        "absolute": 16,
+        "absoluteRate": 0.38095238095238093
+      },
+      "projection": {
+        "n": 1974,
+        "mae": 4.3272236528734,
+        "rmse": 5.953223967365379,
+        "bias": 0.7782466876035584
+      },
+      "common": {
+        "n": 1974,
+        "mae": 4.3272236528734,
+        "rmse": 5.953223967365379,
+        "bias": 0.7782466876035584
+      }
+    },
+    "B": {
+      "usable": 1974,
+      "coverage": 0.9954614220877458,
+      "rejected": {
+        "unstable": 9
+      },
+      "events": {
+        "predicted": 28,
+        "bias": -14,
+        "absolute": 16,
+        "absoluteRate": 0.38095238095238093
+      },
+      "projection": {
+        "n": 1974,
+        "mae": 4.3272236528734,
+        "rmse": 5.953223967365379,
+        "bias": 0.7782466876035584
+      },
+      "common": {
+        "n": 1974,
+        "mae": 4.3272236528734,
+        "rmse": 5.953223967365379,
+        "bias": 0.7782466876035584
+      }
+    }
+  }
+}
