@@ -34,7 +34,10 @@ function detector(enter, exit, hold) {
 
 // Input orientations are degrees relative to vertical and to the facing horizontal.
 export function createKneeAssessment(side, options, stats) {
-  const config = { ...kneeConfig, ...options.config };
+  const adaptive = options.mode === 'C';
+  const config = { ...kneeConfig, ...(adaptive && {
+    version: 'knee-C-1', calibrationMs: 400, driftDeg: 8
+  }), ...options.config };
   if (!(Number.isFinite(config.tauMs) && config.tauMs > 0)) throw new RangeError('tauMs');
   const target = ['personal','professional'].includes(options.target?.source) &&
     Number.isFinite(options.target.deg) && options.target.deg > 0 && options.target.deg <= 180
@@ -43,11 +46,13 @@ export function createKneeAssessment(side, options, stats) {
   stats.flags.measurement = 0;
   let samples = [];
   let reference;
-  let torso, thigh, cycle, last, returnedAt;
+  let torso, thigh, cycle, last, returnedAt, setupCode, armed;
   let sequence = 0;
 
   function reset() {
     samples = [];
+    armed = false;
+    setupCode = null;
     reference = cycle = last = returnedAt = null;
     torso = detector(config.torsoEnter, config.torsoExit, config.sustainMs);
     thigh = detector(config.thighEnter, config.thighExit, config.sustainMs);
@@ -60,7 +65,10 @@ export function createKneeAssessment(side, options, stats) {
     if (first && (['value','trunk','orientation'].some(key =>
         Math.abs(frame[key] - first[key]) > config.driftDeg) ||
         Math.abs(frame.scale / first.scale - 1) > config.scaleChange ||
-        Math.abs(frame.ratio / first.ratio - 1) > config.softRatioChange)) samples = [];
+        Math.abs(frame.ratio / first.ratio - 1) > config.softRatioChange)) {
+      samples = [];
+      if (adaptive) setupCode = 'calibration_drift';
+    }
     samples.push(frame);
     if (samples.length < config.calibrationFrames || frame.time - samples[0].time < config.calibrationMs) return;
     reference = { calibrationId: stats.calibrations.length + 1, side, aspect: frame.aspect,
@@ -76,7 +84,20 @@ export function createKneeAssessment(side, options, stats) {
 
   function step(frame) {
     if (!reference) {
-      if (!frame.rest) samples = [];
+      setupCode = adaptive ? 'calibration_window' : null;
+      if (adaptive) {
+        const previous = samples.at(-1);
+        // Require independent seated geometry even when the knee is outside B's fixed rest angle.
+        if (Math.abs(frame.orientation) > 35 || Math.abs(frame.trunk) > 35 ||
+            frame.shank > 35 || frame.value > 135) {
+          setupCode = 'calibration_posture';
+          samples = [];
+        } else if (previous && Math.abs(frame.value - previous.value) * 1000 /
+                   (frame.time - previous.time) > 35) {
+          setupCode = 'calibration_velocity';
+          samples = [frame];
+        } else calibrate(frame);
+      } else if (!frame.rest) samples = [];
       else calibrate(frame);
       if (!reference) return null;
     }
@@ -90,7 +111,12 @@ export function createKneeAssessment(side, options, stats) {
     const offset = filtered - reference.value;
     const result = { trunkDeltaDeg, thighDeltaDeg, torsoCompensation, compensation,
       calibrationId: reference.calibrationId, velocity, phase: 'REST', cycleId: null };
-    if (!cycle && offset >= config.startDeg) {
+    const returnDeg = adaptive ? Math.min(12, Math.max(config.returnDeg, 3 * reference.mad.value + 4))
+      : config.returnDeg;
+    const startDeg = adaptive ? Math.max(config.startDeg, returnDeg + 4) : config.startDeg;
+    if (adaptive && !cycle && Math.abs(offset) <= returnDeg) armed = true;
+    if (!cycle && (!adaptive || armed) && offset >= startDeg) {
+      armed = false;
       cycle = { cycleId: ++sequence, calibrationId: reference.calibrationId, startMs: elapsedMs,
         peakMs: elapsedMs, peakInnerDeg: filtered, trunkDeviationMaxDeg: 0, thighDeviationMaxDeg: 0,
         compensationDurationMs: 0, trunkDurationMs: 0, thighDurationMs: 0, frames: 0, goodFrames: 0,
@@ -116,7 +142,7 @@ export function createKneeAssessment(side, options, stats) {
       result.cycleId = cycle.cycleId;
       if (torsoCompensation && !cycle.flags.includes('torso')) cycle.flags.push('torso');
       if (compensation && !cycle.flags.includes('compensation')) cycle.flags.push('compensation');
-      if (offset <= config.returnDeg) returnedAt ??= elapsedMs;
+      if (adaptive ? Math.abs(offset) <= returnDeg : offset <= returnDeg) returnedAt ??= elapsedMs;
       else returnedAt = null;
       if (returnedAt !== null && elapsedMs - returnedAt >= config.returnMs) {
         cycle.excursionDeg = cycle.peakInnerDeg - reference.value;
@@ -139,5 +165,5 @@ export function createKneeAssessment(side, options, stats) {
     last = { time, filtered, torsoCompensation, compensation };
     return result;
   }
-  return { reset, step, config, get reference() { return reference; } };
+  return { reset, step, config, get reference() { return reference; }, get setupCode() { return setupCode; } };
 }

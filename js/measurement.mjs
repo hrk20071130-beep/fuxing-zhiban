@@ -77,7 +77,7 @@ export function createMeasurement(rule, side, options = {}) {
   const counter = createCounter(rule);
   const stats = { holdMs: 0, bestHoldMs: 0, frames: 0, usable: 0, min: null, max: null, reps: 0, clean: 0,
     flags: { amplitude: 0, speed: 0, compensation: 0, torso: 0 }, rejected: {} };
-  const advanced = rule.seated && options.mode === 'B' ? createKneeAssessment(side, options, stats) : null;
+  const advanced = rule.seated && ['B', 'C'].includes(options.mode) ? createKneeAssessment(side, options, stats) : null;
   if (rule.seated && !advanced) stats.cycles = [];
   Object.assign(stats, { activeFrames: 0, activeUsableFrames: 0, goodFrames: 0, activeMs: 0,
     durationMs: 0, setupMs: 0, algorithmVersion: stats.algorithmVersion ?? 'legacy-A-2.0' });
@@ -140,7 +140,8 @@ export function createMeasurement(rule, side, options = {}) {
     if (advanced && previous && previous.aspect !== aspect) return fail('framing', '画幅改变，请重新建立参考。');
     if (!landmarks?.length) return fail('no_pose', '未检测到人体。请让训练者进入画面，避免逆光。');
     const inFrame = point => point && [point.x,point.y].every(value => Number.isFinite(value) && value >= limits.margin && value <= 1-limits.margin);
-    const framing = [landmarks[0], landmarks[side === 'left' ? 27 : 28]];
+    const framing = [landmarks[side === 'left' ? 27 : 28]];
+    if (!(options.mode === 'C' && options.offlineWithoutHead === true)) framing.unshift(landmarks[0]);
     const required = [...new Set([...rule.joints[side], 0, side === 'left' ? 27 : 28])];
     features.framingCoverage = required.filter(i => inFrame(landmarks[i])).length / required.length;
     if (framing.some(point => point && !inFrame(point))) {
@@ -220,8 +221,9 @@ export function createMeasurement(rule, side, options = {}) {
         advanced.reference?.viewEvidence !== 'unknown';
       event = advanced.step({ value, filtered: smoothed, time, elapsedMs: stats.durationMs, aspect,
         rest: atRest && value <= rule.rest && Math.abs(thighTilt) <= kneeLimits.thighTilt,
+        shank: degrees(Math.atan2(Math.abs((distal.x-joint.x)*aspect), distal.y-joint.y)),
         orientation: thighTilt, trunk: degrees(trunk), scale: segments[2], ratio, good });
-      if (!event) return unavailable('setup', '请坐稳并让小腿自然下垂，等待本次参考建立。');
+      if (!event) return unavailable(advanced.setupCode ?? 'setup', '请坐稳并让小腿自然下垂，等待本次参考建立。');
       features.qualityStatus = good && advanced.reference.viewEvidence === 'proxy' ? 'good' : 'uncertain';
       compensation = event.compensation;
       torsoCompensation = event.torsoCompensation;

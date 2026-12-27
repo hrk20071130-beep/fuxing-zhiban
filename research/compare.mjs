@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createMeasurement, rules, angle } from '../js/measurement.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -9,6 +10,8 @@ const modes = Object.keys(versions);
 const ratio = (a,b) => b ? a/b : null;
 
 export async function algorithm(mode, { omitHead = false } = {}) {
+  if (mode === 'C') return { rules, angle, createMeasurement: (rule, side, options) =>
+    createMeasurement(rule, side, { ...options, offlineWithoutHead: omitHead }) };
   const source = file => execFileSync('git',['show',versions[mode]+':js/'+file],{encoding:'utf8'});
   const url = code => 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
   let code = source('measurement.mjs');
@@ -21,12 +24,12 @@ export async function algorithm(mode, { omitHead = false } = {}) {
   return import(url(code));
 }
 
-function runRecording(root,record,algorithms,video) {
+function runRecording(root,record,algorithms,video,runModes = modes) {
   const {xy,xyz} = loadArrays(root,record);
   const {task,segments,width,height,reference} = record;
-  const tracks = algorithms.map((api,i) => api.createMeasurement(api.rules[task],'left',{mode:modes[i]}));
+  const tracks = algorithms.map((api,i) => api.createMeasurement(api.rules[task],'left',{mode:runModes[i]}));
   const rows = segments.map(segment => ({...segment, person:record.person, id:record.id, task,
-    split:record.split, frames:[], counts:[0,0]}));
+    split:record.split, frames:[], counts:runModes.map(()=>0)}));
   const frameOwner = frame => rows.find(row=>frame >= row.first && frame <= row.last);
   const end = Math.max(xy.frames,xyz.frames,...segments.map(segment=>segment.last+1));
   for (let i=0; i<end; i+=3) {
@@ -64,14 +67,14 @@ export function errors(frames, measure) {
   return { n, mae:mean(Math.abs), rmse:n ? Math.sqrt(mean(d=>d*d)) : null, bias:mean(d=>d) };
 }
 
-export function summarize(rows) {
+export function summarize(rows, runModes = modes) {
   const frames = rows.flatMap(r=>r.frames);
   const positive = rows[0].task === 'elbow';
   const shared = frames.filter(f=>f.results.every(r=>Number.isFinite(r.value)));
   const report = { people:new Set(rows.map(r=>r.person)).size, recordings:new Set(rows.map(r=>r.id)).size,
     windows:rows.length, flagged:rows.filter(r=>!r.referenceOK).length, frames:frames.length,
     missingReference:frames.filter(f=>f.truth == null).length, raw:errors(frames,f=>f.raw) };
-  for (const [i,mode] of modes.entries()) {
+  for (const [i,mode] of runModes.entries()) {
     const rejected = {};
     let usable = 0;
     for (const frame of frames) {
@@ -99,18 +102,19 @@ export function summarize(rows) {
   return report;
 }
 
-export async function compare(root, includeVideo) {
-  const algorithms = await Promise.all(modes.map(mode => algorithm(mode)));
+export async function compare(root, includeVideo, adaptive = false) {
+  const runModes = adaptive ? [...modes, 'C'] : modes;
+  const algorithms = await Promise.all(runModes.map(mode => algorithm(mode)));
   const catalog = recordings(root);
-  const output = { versions, protocol:'rehab24-p1', skeleton:{} };
+  const output = { versions, protocol:adaptive ? 'rehab24-adaptive-p1' : 'rehab24-p1', skeleton:{} };
   for (const split of ['development','test']) {
     for (const task of ['elbow','knee']) {
       const group = catalog.filter(r=>r.split===split && r.task===task);
-      const rows = group.flatMap(record=>runRecording(root,record,algorithms));
-      output.skeleton[split+'-'+task] = summarize(rows);
+      const rows = group.flatMap(record=>runRecording(root,record,algorithms,undefined,runModes));
+      output.skeleton[split+'-'+task] = summarize(rows,runModes);
       if (task === 'knee') {
         for (const view of ['profile','oblique']) {
-          output.skeleton[split+'-'+task+'-'+view] = summarize(rows.filter(r=>r.view===view));
+          output.skeleton[split+'-'+task+'-'+view] = summarize(rows.filter(r=>r.view===view),runModes);
         }
       }
     }
@@ -120,13 +124,13 @@ export async function compare(root, includeVideo) {
     const data = JSON.parse(readFileSync(join(root,'video-local.json')));
     if (data.width !== record.width || data.height !== record.height || data.frames !== 3402 ||
         data.samples.length !== 1134 || data.samples.some(([frame],i)=>frame !== i*3)) throw Error('Wrong frame grid');
-    output.video = summarize(runRecording(root,record,algorithms,new Map(data.samples)));
-    output.matchedSkeleton = summarize(runRecording(root,record,algorithms));
+    output.video = summarize(runRecording(root,record,algorithms,new Map(data.samples),runModes),runModes);
+    output.matchedSkeleton = summarize(runRecording(root,record,algorithms,undefined,runModes));
   }
   return output;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const result = await compare(process.argv[2],process.argv.includes('--video'));
+  const result = await compare(process.argv[2],process.argv.includes('--video'),process.argv.includes('--adaptive'));
   console.log(JSON.stringify(result,null,2));
 }
