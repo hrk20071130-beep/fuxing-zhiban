@@ -44,7 +44,8 @@
 #storageStatus { color: #8b4000; }
 #storageStatus:empty { display: none; }
 
-.avatar a { color: var(--navy); font-size: 14px; text-underline-offset: 3px; white-space: nowrap; }
+#publishedReport { display:block; width:fit-content; margin:20px auto 0; padding:6px 0; color:#697175; font-size:12px; line-height:1.5; text-decoration:none; }
+#publishedReport:hover, #publishedReport:focus-visible { text-decoration:underline; text-underline-offset:3px; }
 
 .lab-panel { padding:clamp(16px,2.5vw,34px); margin-bottom:20px; }
 .lab-head, .lab-play, .lab-key { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
