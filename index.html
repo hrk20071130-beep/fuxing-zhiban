@@ -7,7 +7,7 @@
   <title>复行智伴｜居家康复训练助手</title>
   <meta name="description" content="复行智伴是居家康复训练辅助项目，提供训练记录、状态自评和趋势展示的交互演示。">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b4966'/%3E%3Cpath d='M18 32h10l5-13 7 27 5-14h6' fill='none' stroke='%23a9f2d0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=2.3.0">
+  <link rel="stylesheet" href="./styles.css?v=2.3.1">
 </head>
 <body>
 <div class="app">
@@ -18,7 +18,7 @@
     </nav>
   </aside>
   <main class="main">
-    <header class="top"><div><div class="eyebrow">居家康复训练辅助</div><h1 id="pageTitle">今日康复训练</h1><div class="date" id="dateText"></div></div><div class="avatar"><a id="publishedReport" href="https://github.com/hrk20071130-beep/fuxing-zhiban/blob/2ab04f090821dcb7895cfbbcf7cc67f4956f49e2/docs/V2.3-CAMPUS.md" target="_blank" rel="noopener noreferrer">V2.3 校赛报告</a><span aria-hidden="true">复</span></div></header>
+    <header class="top"><div><div class="eyebrow">居家康复训练辅助</div><h1 id="pageTitle">今日康复训练</h1><div class="date" id="dateText"></div></div><div class="avatar"><span aria-hidden="true">复</span></div></header>
     <section id="home" class="view active">
       <div class="hero">
         <article class="card today"><span class="badge" id="planStatus">待评估</span><h2>今日训练演示</h2><p id="planSummary"></p><div class="actions"><button class="primary" id="startTraining" disabled>开始演示训练</button><button class="secondary" data-go="assessment">训练前评估</button></div></article>
@@ -220,6 +220,7 @@
         <p class="tool-note">最近 10 条角度区间 · 左端 0°，右端 180°</p>
         <div id="visionTrend" class="tool-list"></div>
       </article>
+      <a id="publishedReport" href="https://github.com/hrk20071130-beep/fuxing-zhiban/blob/2ab04f090821dcb7895cfbbcf7cc67f4956f49e2/docs/V2.3-CAMPUS.md" target="_blank" rel="noopener noreferrer">测量方法与验证说明</a>
     </section>
     <section id="journal" class="view">
       <article class="card panel tool-panel">
