@@ -7,40 +7,92 @@
   <title>复行智伴｜居家康复训练助手</title>
   <meta name="description" content="复行智伴是居家康复训练辅助项目，提供训练记录、状态自评和趋势展示的交互演示。">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b4966'/%3E%3Cpath d='M18 32h10l5-13 7 27 5-14h6' fill='none' stroke='%23a9f2d0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=2.3.1">
+  <link rel="stylesheet" href="./styles.css?v=2.3.2">
 </head>
 <body>
 <div class="app">
   <aside class="side">
-    <div class="brand"><div class="brandmark">复</div><div><strong>复行智伴</strong><small>居家康复训练助手</small></div></div>
+    <div class="brand"><div class="brandmark" aria-hidden="true"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></div><div><strong>复行智伴</strong><small>居家康复训练助手</small></div></div>
     <nav class="nav" aria-label="主要导航">
-      <button class="active" data-view="home">今日训练</button><button data-view="lab" id="labNav" hidden>运动分析实验室</button><button data-view="assessment">状态评估</button><button data-view="library">动作库</button><button id="visionNav" data-view="vision" hidden>AI 视觉训练</button><button data-view="report">康复报告</button><button data-view="journal">训练档案</button>
+      <div class="nav-main">
+        <button data-view="home" class="active" aria-current="page" aria-label="今日训练"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10 12 3 21 10V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg><span class="wide-label">今日训练</span><span class="short-label">今日</span></button>
+        <button data-view="assessment" aria-label="状态评估"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M8 3h8v4H8zM8.5 14l2.5 2.5 5-5"/></svg><span class="wide-label">状态评估</span><span class="short-label">评估</span></button>
+        <button data-view="library" aria-label="动作库"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h6q3 0 3 3v14q0-3-3-3H3zM21 4h-6q-3 0-3 3v14q0-3 3-3h6z"/></svg><span class="wide-label">动作库</span><span class="short-label">动作库</span></button>
+        <button data-view="vision" id="visionNav" hidden aria-label="AI 视觉训练"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4M5 12h4l2-4 3 8 2-4h3"/></svg><span class="wide-label">AI 视觉训练</span><span class="short-label">视觉</span></button>
+        <button data-view="report" aria-label="康复报告"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 3v17h17M8 15l4-5 3 2 5-7M16 5h4v4"/></svg><span class="wide-label">康复报告</span><span class="short-label">报告</span></button>
+        <button data-view="journal" aria-label="训练档案"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11H3zM7 12h10M7 15h6"/></svg><span class="wide-label">训练档案</span><span class="short-label">档案</span></button>
+      </div>
+      <button data-view="lab" id="labNav" hidden aria-label="运动分析实验室"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6M10 3v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg><span class="wide-label">运动分析实验室</span><span class="short-label">运动分析实验室</span></button>
     </nav>
   </aside>
   <main class="main">
-    <header class="top"><div><div class="eyebrow">居家康复训练辅助</div><h1 id="pageTitle">今日康复训练</h1><div class="date" id="dateText"></div></div><div class="avatar"><span aria-hidden="true">复</span></div></header>
+    <header class="top">
+      <h1 id="pageTitle">今日康复训练</h1>
+      <div class="date"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h2M14 14h2M8 17h2"/></svg><span id="dateText"></span></div>
+    </header>
     <section id="home" class="view active">
       <div class="hero">
-        <article class="card today"><span class="badge" id="planStatus">待评估</span><h2>今日训练演示</h2><p id="planSummary"></p><div class="actions"><button class="primary" id="startTraining" disabled>开始演示训练</button><button class="secondary" data-go="assessment">训练前评估</button></div></article>
-        <article class="card score"><div class="ring"><div><b id="doneMetric">0</b><small>近 7 天完成</small></div></div><p id="latestFeedback">暂无训练反馈</p></article>
+        <article class="card today">
+          <svg class="knee-art" viewBox="0 0 280 245" aria-hidden="true" fill="none">
+            <circle cx="138" cy="125" r="107" fill="#b2e6d9"/>
+            <circle cx="138" cy="125" r="89" stroke="#dcf6ea" stroke-width="1.5"/>
+            <path d="M18 219h234" stroke="#79bfb2" stroke-linecap="round" stroke-width="2"/>
+            <path d="M47 102l6 52h76M60 154l-8 64m68-64 7 64" stroke="#507e85" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M71 122q-7 24 14 25h56l7 55h17l-3-66q-1-11-16-12z" fill="#386880"/>
+            <path d="M147 201h18l1 7 15 5q5 6-3 6h-29q-5-1-2-18" fill="#143f54"/>
+            <path d="M79 118q-13 24 15 27l62-4 75-24-4-18-74 18-38-3z" fill="#103e56"/>
+            <path d="M227 101l11-3 5 12-13 5" fill="#f5b98d"/>
+            <path d="M237 98l-2-10q1-7 7-4l10 12 4 12-15 5z" fill="#fff"/>
+            <path d="M241 84q7 0 15 23" stroke="#18576a" stroke-width="3" stroke-linecap="round"/>
+            <path d="M85 49l-3 19 23 5 1-21" fill="#e29470"/>
+            <path d="M81 32q2-18 20-14 15 1 16 20l4 6-5 1q0 14-8 14-16 0-24-13" fill="#f6b78d"/>
+            <path d="M84 53q-14-18-4-29 8-12 25-9 15-1 15 8-3 8-17 7l-5 11-4-3q-8-2-3 8z" fill="#113e50"/>
+            <path d="M83 59q8 7 20 6 11 6 12 24l3 32-49 4q-1-50 14-66" fill="#078879"/>
+            <path d="M91 88l11 26 37 10" stroke="#fac29a" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M89 78l7 19" stroke="#0b6e69" stroke-width="21" stroke-linecap="round"/>
+            <path d="M95 129l60 1 74-22" stroke="#8af6d1" stroke-width="2.5"/>
+            <g stroke="#007766" stroke-width="2" fill="white"><circle cx="95" cy="129" r="4.5"/><circle cx="155" cy="130" r="6"/><circle cx="229" cy="108" r="4.5"/></g>
+            <path d="M159 198q55-3 65-65" stroke="#118575" stroke-width="2" stroke-dasharray="4 5"/>
+            <path d="M216 142l8-10 5 12" stroke="#118575" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="badge" id="planStatus">待评估</span>
+          <h2 id="planTitle">先评估今日状态</h2>
+          <p id="planSummary"></p>
+          <div class="actions">
+            <button class="primary" id="startTraining" disabled>开始演示训练</button>
+            <button class="secondary" id="assessNow" data-go="assessment">训练前评估</button>
+          </div>
+        </article>
+        <article class="card score">
+          <h2>近 7 天演示训练</h2>
+          <div class="score-summary">
+            <div class="ring"><div><b id="doneMetric">0</b><small>完成次数</small></div></div>
+            <div>
+              <p id="goalText" role="status"></p>
+              <p id="latestFeedback">暂无训练反馈</p>
+            </div>
+          </div>
+          <form id="goalForm" class="tool-controls">
+            <label for="goalTarget">打卡目标</label>
+            <input id="goalTarget" type="number" min="1" max="30" step="1" required inputmode="numeric"><span>次</span>
+            <button class="secondary" type="submit">保存目标</button>
+          </form>
+          <progress id="goalProgress" class="visually-hidden" value="0" max="3" aria-label="打卡目标进度"></progress>
+        </article>
       </div>
-      <article class="card panel tool-panel goal-progress">
-        <h2>近 7 天打卡目标</h2>
-        <p class="tool-note">统计完整结束的演示训练。次数由你设定。</p>
-        <form id="goalForm" class="tool-controls">
-          <label for="goalTarget">目标次数<input id="goalTarget" type="number" min="1" max="30" step="1" required></label>
-          <button class="secondary" type="submit">保存目标</button>
-        </form>
-        <progress id="goalProgress" value="0" max="3" aria-label="打卡目标进度"></progress>
-        <p id="goalText" role="status"></p>
-      </article>
-      <div class="section-title"><h2>今日演示计划</h2><span id="planCount"></span></div>
+      <div class="section-title" id="planHeading" hidden><h2>今日演示计划</h2><span id="planCount"></span></div>
       <div class="plan" id="exercisePlan"></div>
+      <div class="section-title"><h2>常用工具</h2></div>
+      <div class="shortcuts">
+        <button type="button" data-go="vision" class="shortcut" hidden><span class="shortcut-icon"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4M5 12h4l2-4 3 8 2-4h3"/></svg></span><span><strong>AI 视觉训练</strong><small>用摄像头记录动作</small></span><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button type="button" data-go="lab" class="shortcut" hidden><span class="shortcut-icon"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6M10 3v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg></span><span><strong>运动分析实验室</strong><small>查看合成动作与分析</small></span><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button type="button" data-go="library" class="shortcut"><span class="shortcut-icon"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h6q3 0 3 3v14q0-3-3-3H3zM21 4h-6q-3 0-3 3v14q0-3 3-3h6z"/></svg></span><span><strong>动作库</strong><small>查看示范与收藏</small></span><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
     </section>
     <section id="assessment" class="view">
       <div class="assessment-layout">
-        <article class="card panel"><div class="eyebrow">训练前 1 分钟自评</div><h2>今天身体感觉怎么样？</h2><div class="field"><label>训练部位疼痛 <b><span id="painVal">3</span>/10</b></label><input id="pain" type="range" min="0" max="10" value="3"></div><div class="field"><label>整体疲劳 <b><span id="fatigueVal">2</span>/10</b></label><input id="fatigue" type="range" min="0" max="10" value="2"></div><div class="field"><label>是否出现以下情况</label><div class="option-row"><button class="option selected" data-symptom="none">均无</button><button class="option" data-symptom="swelling">明显肿胀</button><button class="option" data-symptom="lock">关节卡住</button><button class="option" data-symptom="fall">近期跌倒</button><button class="option" data-symptom="urgent">突发持续胸痛或胸痛伴呼吸困难／濒晕</button></div></div><button class="primary" id="analyse">查看评估结果</button></article>
-        <article class="card result" aria-live="polite"><div class="eyebrow" style="color:#8ce7c5">规则分级演示</div><h2 id="riskTitle">等待评估</h2><p id="riskText">提交自评后，查看对应的演示计划。</p><div class="advice"><div><strong>触发依据</strong><br><span id="ruleAdvice">尚无评估记录</span></div></div><div class="actions"><button class="secondary" data-go="home">查看今日计划</button></div></article>
+        <article class="card panel"><div class="eyebrow">训练前 1 分钟自评</div><h2>今天身体感觉怎么样？</h2><div class="field"><label for="pain">训练部位疼痛 <b><span id="painVal">3</span>/10</b></label><input id="pain" type="range" min="0" max="10" value="3"></div><div class="field"><label for="fatigue">整体疲劳 <b><span id="fatigueVal">2</span>/10</b></label><input id="fatigue" type="range" min="0" max="10" value="2"></div><div class="field"><label>是否出现以下情况</label><div class="option-row"><button class="option selected" data-symptom="none">均无</button><button class="option" data-symptom="swelling">明显肿胀</button><button class="option" data-symptom="lock">关节卡住</button><button class="option" data-symptom="fall">近期跌倒</button><button class="option" data-symptom="urgent">突发持续胸痛或胸痛伴呼吸困难／濒晕</button></div></div><button class="primary" id="analyse">查看评估结果</button></article>
+        <article class="card result" tabindex="-1" aria-live="polite"><div class="eyebrow" style="color:#8ce7c5">规则分级演示</div><h2 id="riskTitle">等待评估</h2><p id="riskText">提交自评后，查看对应的演示计划。</p><div class="advice"><div><strong>触发依据</strong><br><span id="ruleAdvice">尚无评估记录</span></div></div><div class="actions"><button class="secondary" data-go="home">查看今日计划</button></div></article>
       </div>
       <div class="notice">安全提示：本工具用于康复训练记录与辅助建议，不替代医生或康复治疗师的诊断。疼痛剧烈、明显肿胀、关节卡住或出现新的活动障碍时，请暂停训练并及时就医。</div>
     </section>
@@ -68,18 +120,18 @@
             <canvas id="labPose" width="720" height="590" aria-label="合成坐姿与髋膝踝连线"></canvas>
             <span id="labPhase"></span><strong id="labAngle"></strong>
           </div>
+          <div class="lab-play">
+            <button type="button" class="primary" id="labPlay">播放</button>
+            <input id="labSeek" type="range" min="0" max="44" value="24" aria-label="逐帧查看">
+            <output id="labTime" for="labSeek"></output>
+            <button type="button" class="secondary" id="labReset">回到起点</button>
+          </div>
           <div class="lab-signal">
             <div class="lab-key">膝关节内角 <span>原始</span><span>滤波</span></div>
             <canvas id="labCurve" width="840" height="330" aria-label="D 角度随时间变化，缺测处断开"></canvas>
             <div id="labCounts" aria-label="四算法完整计次"></div>
             <p id="labReason" role="status"></p>
           </div>
-        </div>
-        <div class="lab-play">
-          <button type="button" class="primary" id="labPlay">播放</button>
-          <input id="labSeek" type="range" min="0" max="44" value="24" aria-label="逐帧查看">
-          <output id="labTime" for="labSeek"></output>
-          <button type="button" class="secondary" id="labReset">回到起点</button>
         </div>
         <div class="lab-jump" role="group" aria-label="查看合成动作关键时刻">
           <button type="button" class="secondary" id="labFocus">查看伸展时刻</button>
@@ -116,7 +168,10 @@
       <article class="card panel tool-panel">
         <h2>摄像头训练</h2>
         <p>仅用于记录已获专业人员许可的动作。请侧身站位或坐位，让摄像头从侧面拍摄，让头部、训练侧脚踝、关节与躯干留在画面里。角度来自二维图像估算。</p>
-        <p id="visionGate"></p>
+        <div class="vision-gate">
+          <p id="visionGate"></p>
+          <button class="secondary" data-go="assessment">前往训练前评估</button>
+        </div>
         <div class="tool-controls">
           <label>动作<select id="visionExercise"><option value="elbow">肘关节屈伸</option><option value="knee">坐位膝关节伸展</option></select></label>
           <label>训练侧<select id="visionSide"><option value="left">左侧</option><option value="right">右侧</option></select></label>
@@ -161,7 +216,6 @@
           <button id="visionCalibrate" class="secondary" hidden disabled>重建坐姿参考</button>
           <button id="visionSave" class="secondary" disabled>结束并保存</button>
           <button id="visionStop" class="secondary" disabled>身体不适，停止训练</button>
-          <button class="secondary" data-go="assessment">前往训练前评估</button>
         </div>
         <button class="secondary" id="openLastVision" data-go="report" hidden>查看本次训练报告</button>
         <p id="networkNote" class="tool-note">首次启动需要联网下载模型。视频在本机处理，保存角度和计次摘要。</p>
@@ -169,7 +223,7 @@
     </section>
     <section id="report" class="view">
       <div class="report-layout">
-        <article class="card chart"><div class="section-title"><h2>近 7 天训练记录</h2><span>按日期汇总</span></div><div id="bars" class="chart-bars"></div><p id="trendText"></p></article>
+        <article class="card chart"><div class="section-title"><h2>近 7 天训练记录</h2><span>完成次数</span></div><div id="bars" class="chart-bars" aria-hidden="true"></div><p id="trendText" class="visually-hidden"></p></article>
         <article class="card summary"><div class="eyebrow">训练摘要</div><h2>近期反馈</h2><dl><dt>完成的训练</dt><dd id="reportDone">0 次</dd><dt>提前结束的训练</dt><dd id="reportPartial">0 次</dd><dt>训练前后疼痛</dt><dd id="reportPain">暂无</dd><dt>训练前后疲劳</dt><dd id="reportFatigue">暂无</dd></dl><p id="reportDate"></p></article>
       </div>
       <article class="card panel tool-panel goal-progress" id="visionReport" hidden>
@@ -242,10 +296,10 @@
     <footer class="footer">复行智伴 · 训练与评估仅用于功能演示</footer>
   </main>
 </div>
-<div class="training" id="training"><div class="training-box" role="dialog" aria-modal="true" aria-labelledby="exerciseName"><div class="training-top"><div><div class="eyebrow" id="exerciseProgress"></div><h2 id="exerciseName">坐姿屈膝</h2></div><button id="closeTraining" aria-label="保存进度并关闭">×</button></div><div class="pose"><div><strong id="repCount">0</strong><span id="counterLabel">已完成次数</span><div class="timer" id="timer">00:30</div></div></div><div id="trainStep"><div class="alert" id="exercisePrompt"></div><div class="actions"><button class="primary" id="countRep">完成一次</button><button class="secondary" id="finishEarly">提前结束</button></div></div><div id="finishStep" class="hidden"><h3 id="finishTitle">记录训练反馈</h3><div class="finish-grid"><div class="field"><label>训练后疼痛 <b><span id="postPainVal">3</span>/10</b></label><input id="postPain" type="range" min="0" max="10" value="3"></div><div class="field"><label>训练后疲劳 <b><span id="postFatigueVal">4</span>/10</b></label><input id="postFatigue" type="range" min="0" max="10" value="4"></div></div><button class="primary" id="saveTraining">保存训练记录</button></div></div></div>
+<div class="training" id="training"><div class="training-box" role="dialog" aria-modal="true" aria-labelledby="exerciseName"><div class="training-top"><div><div class="eyebrow" id="exerciseProgress"></div><h2 id="exerciseName">坐姿屈膝</h2></div><button id="closeTraining" aria-label="保存进度并关闭">×</button></div><div class="pose"><div><strong id="repCount">0</strong><span id="counterLabel">已完成次数</span><div class="timer" id="timer">00:30</div></div></div><div id="trainStep"><div class="alert" id="exercisePrompt"></div><div class="actions"><button class="primary" id="countRep">完成一次</button><button class="secondary" id="finishEarly">提前结束</button></div></div><div id="finishStep" class="hidden"><h3 id="finishTitle">记录训练反馈</h3><div class="finish-grid"><div class="field"><label for="postPain">训练后疼痛 <b><span id="postPainVal">3</span>/10</b></label><input id="postPain" type="range" min="0" max="10" value="3"></div><div class="field"><label for="postFatigue">训练后疲劳 <b><span id="postFatigueVal">4</span>/10</b></label><input id="postFatigue" type="range" min="0" max="10" value="4"></div></div><button class="primary" id="saveTraining">保存训练记录</button></div></div></div>
 <div class="toast" id="toast" role="status">记录已保存在当前浏览器</div>
 <script src="./js/rules.js?v=2.1.0"></script>
-<script src="./js/app.js?v=2.3.0"></script>
+<script src="./js/app.js?v=2.3.2"></script>
 <script type="module" src="./js/vision.mjs?v=2.3.0"></script>
 <script type="module" src="./js/lab.mjs?v=2.3.0"></script>
 </body>

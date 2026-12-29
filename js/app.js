@@ -49,8 +49,16 @@
   function renderPlan() {
     const evaluation = currentAssessment();
     const outcome = assessmentPlan(evaluation);
+    const ready = outcome.items.length > 0;
+    const paused = outcome === outcomes.high;
     showText('planStatus', outcome.label);
-    showText('planSummary', outcome.detail);
+    showText('planTitle', paused ? '今日训练已暂停' : ready ? '今日训练演示' : '先评估今日状态');
+    $('.today').classList.toggle('paused',paused);
+    $('#planHeading').hidden = !ready;
+    $('#startTraining').hidden = !ready;
+    $('#assessNow').className = ready ? 'secondary' : 'primary';
+    showText('assessNow', paused ? '查看评估结果' : ready ? '重新评估' : '开始训练前评估');
+    showText('planSummary', paused ? '请查看本次安全提示。' : ready ? outcome.detail : '自评后生成演示计划。');
     showText('planCount', outcome.items.length ? outcome.items.length + ' 个演示动作' : '');
     showText('riskTitle', outcome.label);
     showText('riskText', outcome.detail);
@@ -77,7 +85,7 @@
     $('#bars').innerHTML = days.map((day, index) => {
       const count = counts[index];
       return '<div class="bar' + (count ? '' : ' empty') + '" style="height:' + Math.max(3, count / max * 100) +
-        '%" title="' + day + ' 完成 ' + count + ' 次"><span>' + day.slice(5) + '</span></div>';
+        '%" title="' + day + ' 完成 ' + count + ' 次"><b>' + count + '</b><span>' + day.slice(5).replace('-', '/') + '</span></div>';
     }).join('');
     showText('trendText', days.map((day, index) => day.slice(5) + '：' + counts[index] + ' 次').join(' · '));
     showText('doneMetric', done);
@@ -89,6 +97,8 @@
     showText('reportDate', last ? '最近一条记录：' + last.day : '');
     const goal = state.goal;
     const progress = $('#goalProgress');
+    const fraction = goal > 0 ? Math.min(done / goal, 1) : 0;
+    $('.ring').style.setProperty('--completion', (100 * fraction) + '%');
     progress.hidden = goal === null;
     progress.max = goal || 1;
     progress.value = Math.min(done, goal || 1);
@@ -222,10 +232,15 @@
   function go(id) {
     document.dispatchEvent(new CustomEvent('rehab:navigate', { detail: id }));
     $$('.view').forEach(view => view.classList.toggle('active', view.id === id));
-    $$('.nav button').forEach(button => button.classList.toggle('active', button.dataset.view === id));
+    $$('.nav button').forEach(button => {
+      const current = button.dataset.view === id;
+      button.classList.toggle('active', current);
+      if (current) button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    });
     showText('pageTitle', { home: '今日康复训练', lab: '运动分析实验室', vision: 'AI 视觉训练', assessment: '训练前状态评估', library: '动作库', report: '康复训练报告', journal: '训练档案' }[id]);
     render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   const input = currentAssessment() || state.assessment || initialFeedback;
@@ -240,12 +255,30 @@
     };
   });
   $$('.nav button').forEach(button => { button.onclick = () => go(button.dataset.view); });
+  // Reveal the matching shortcut only when its module has finished initializing.
+  for (const shortcut of $$('.shortcut[hidden]')) {
+    const nav = document.getElementById(shortcut.dataset.go+'Nav');
+    const sync = () => { shortcut.hidden = nav.hidden; };
+    new MutationObserver(sync).observe(nav,{attributes:true,attributeFilter:['hidden']});
+    sync();
+  }
   $$('[data-go]').forEach(button => { button.onclick = () => go(button.dataset.go); });
   showText('dateText', new Intl.DateTimeFormat('zh-CN', { dateStyle: 'full' }).format(new Date()));
   ['pain', 'fatigue', 'postPain', 'postFatigue'].forEach(id => {
     $('#' + id).oninput = event => showText(id + 'Val', event.target.value);
   });
-  $('#analyse').onclick = () => recordAssessment(+$('#pain').value, +$('#fatigue').value, $('.option.selected').dataset.symptom);
+  function revealAssessment() {
+    const result = $('#assessment .result');
+    result.focus({preventScroll:true});
+    result.scrollIntoView({block:'nearest',behavior:'instant'});
+  }
+  $('#analyse').onclick = () => {
+    recordAssessment(+$('#pain').value, +$('#fatigue').value, $('.option.selected').dataset.symptom);
+    revealAssessment();
+  };
+  $('#assessNow').addEventListener('click', () => {
+    if (assessmentPlan(currentAssessment()) === outcomes.high) revealAssessment();
+  });
 
   let session = null;
   let timer;
