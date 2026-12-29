@@ -114,7 +114,7 @@ export function referencePeaks(values, rest = 20, extension = 45) {
   return peaks;
 }
 
-export function matchCount(reference, predicted) {
+export function matchedIndices(reference, predicted) {
   const choices = [];
   for (const [i,a] of reference.entries()) {
     for (const [j,b] of predicted.entries()) {
@@ -128,7 +128,11 @@ export function matchCount(reference, predicted) {
     matched.add(i);
     used.add(j);
   }
-  return matched.size;
+  return matched;
+}
+
+export function matchCount(reference, predicted) {
+  return matchedIndices(reference,predicted).size;
 }
 
 function trial(archive,person,task,apis,runModes) {
@@ -210,7 +214,8 @@ function summary(trials,task,runModes) {
       rest15Peak50:trials.reduce((sum,t)=>sum+t.opticalSensitivity[0],0),
       rest25Peak40:trials.reduce((sum,t)=>sum+t.opticalSensitivity[1],0)
     };
-    result.paired = Object.fromEntries([[0,1],[0,2],[1,2]].map(indices=>{
+    const pairs = runModes.flatMap((_,i)=>runModes.slice(i+1).map((_,j)=>[i,i+j+1]));
+    result.paired = Object.fromEntries(pairs.map(indices=>{
       const paired = frames.filter(f=>indices.every(i=>Number.isFinite(f.results[i].value)));
       return [indices.map(i=>runModes[i]).join(''),Object.fromEntries(
         indices.map(i=>[runModes[i],errors(paired,f=>f.results[i].value)]))];
@@ -263,12 +268,15 @@ function summary(trials,task,runModes) {
   return result;
 }
 
-export async function run(archive, adaptive = false) {
+export async function run(archive, adaptive = false, cycle = false) {
+  if (cycle) adaptive = true;
   const md5 = createHash('md5').update(readFileSync(archive)).digest('hex');
   if (md5 !== '89a21b4281b0fed32bbb7d9854b2c3aa') throw Error('Unexpected source archive');
-  const runModes = adaptive ? adaptiveModes : modes;
+  const runModes = adaptive ? [...adaptiveModes] : modes;
+  if (cycle) runModes.push('D');
   const apis = await Promise.all(runModes.map(mode=>algorithm(mode,{omitHead:true})));
   const output = {protocol:adaptive ? 'clemente-adaptive-p1' : 'clemente-p1',md5};
+  if (cycle) output.protocol = 'clemente-cycle-v1';
   for (const [split,people] of [['development',[1,2,3,4,5]],['test',[6,7,8]]]) {
     for (const task of adaptive ? ['knee'] : ['knee','elbow']) {
       output[split+'-'+task] = summary(people.map(id=>trial(archive,String(id),task,apis,runModes)),task,runModes);

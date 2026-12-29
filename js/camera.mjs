@@ -1,8 +1,11 @@
 const version = '0.10.22-rc.20250304';
-const cdn = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + version;
-const modelAssetPath = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const remote = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + version;
+const remoteModel = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
 async function loadModel() {
+  const local = document.documentElement.hasAttribute('data-local-model');
+  const cdn = local ? new URL('./vendor',document.baseURI).href : remote;
+  const modelAssetPath = local ? cdn+'/pose_landmarker_lite.task' : remoteModel;
   const { FilesetResolver, PoseLandmarker } = await import(cdn + '/vision_bundle.mjs');
   const files = await FilesetResolver.forVisionTasks(cdn + '/wasm');
   const model = await PoseLandmarker.createFromOptions(files, {
@@ -39,7 +42,7 @@ export function createCamera(video, canvas, onFrame, onState, environment = { lo
     }
     let phase = '模型';
     try {
-      onState('正在下载姿态模型…', true);
+      onState('正在加载姿态模型…', true);
       const loaded = await environment.loadModel();
       if (token !== generation) { loaded.model.close(); return; }
       model = loaded.model;
@@ -58,6 +61,10 @@ export function createCamera(video, canvas, onFrame, onState, environment = { lo
       });
       let lastTime = -1;
       let lastDecoded = 0;
+      let windowStart = null;
+      let samples = 0;
+      let inference = 0;
+      let performanceInfo;
       let lastFrame = -Infinity;
       function frame(now) {
         if (token !== generation) return;
@@ -70,7 +77,16 @@ export function createCamera(video, canvas, onFrame, onState, environment = { lo
             lastTime = video.currentTime;
             lastDecoded = decoded ?? 0;
             lastFrame = now;
+            const began = performance.now();
             const { landmarks } = model.detectForVideo(video, now);
+            if (windowStart == null) windowStart = now;
+            else samples++;
+            inference += performance.now()-began;
+            if (now-windowStart >= 1000) {
+              performanceInfo = {fps:samples*1000/(now-windowStart), inferenceMs:inference/(samples+1)};
+              windowStart = null;
+              samples = inference = 0;
+            }
             const points = landmarks?.[0];
             if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
               canvas.width = video.videoWidth;
@@ -95,7 +111,7 @@ export function createCamera(video, canvas, onFrame, onState, environment = { lo
                 ctx.fill();
               }
             }
-            const overlay = onFrame(points, canvas.width/canvas.height, now);
+            const overlay = onFrame(points, canvas.width/canvas.height, now, performanceInfo);
             if (overlay && points) {
               const selected = overlay.joints.map(index => points[index]);
               if (selected.every(point => point && point.visibility >= .65)) {
@@ -113,6 +129,8 @@ export function createCamera(video, canvas, onFrame, onState, environment = { lo
           } else if (now-lastFrame > 600 && Number.isFinite(lastFrame)) {
             lastFrame = now;
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+            windowStart = performanceInfo = null;
+            samples = inference = 0;
             onFrame(null, 1, now, { stalled: true });
           }
           if (token === generation) request = requestAnimationFrame(frame);

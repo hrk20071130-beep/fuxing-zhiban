@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { baselineComparison, buildBaseline, comparable } from '../js/baseline.mjs';
+import { baselineComparison, buildBaseline, comparable, personalTrend } from '../js/baseline.mjs';
 import { createPairedMeasurement, csvLine, openRecords, removeResearch, researchCsv, sessionSummary } from '../js/research.mjs';
 
 // Schema-only fixtures for the real-source admission gate. Never populate browser reports.
@@ -95,4 +95,39 @@ test('paired export keeps missing angles blank, captures no images or points and
   assert.equal(researchCsv(row,'summary').split('\r\n').length,3);
   assert.equal(researchCsv(row,'cycles').split('\r\n').length,1);
   for (const key of ['samples','cycles','calibrations','research']) assert.ok(!(key in sessionSummary(pair)));
+});
+
+test('trend uses matching, distinct high quality sessions with robust amplitude and timing',()=>{
+  const a = fixture('a',{time:'2026-12-25'});
+  const b = fixture('b',{time:'2026-12-26'});
+  const rows = [a,a,b,fixture('c',{deviceCode:'other'}),fixture('d',{reason:'left'}),
+    fixture('e',{dataSource:'synthetic'}),fixture('f',{goodFrames:84})];
+  const trend = personalTrend(rows,a);
+  assert.equal(trend.length,2);
+  assert.equal(trend[0].time,b.time);
+  assert.equal(trend[0].amplitude,40);
+  assert.equal(trend[0].dispersion,5);
+  assert.equal(trend[0].duration,1200);
+  assert.ok(Math.abs(trend[0].speed-66.6667)<.001);
+});
+
+test('personal reference uses only prior sources and the same qualified cycle definition',()=>{
+  const rows = [1,2,3,4].map(n=>fixture('s'+n,{time:'2026-12-0'+n+'T00:00:00Z'}));
+  const [a,b,c,d]=rows;
+  assert.equal(buildBaseline(rows,a),null);
+  b.baseline=buildBaseline(rows,b);
+  assert.deepEqual(b.baseline.sessionIds,['s1','s2']);
+  const cycles=c.research.B.cycles;
+  cycles.push({...cycles[0],excursionDeg:99,flags:['speed']});
+  assert.equal(baselineComparison(rows,c).difference,0);
+  cycles[0].flags=['torso'];
+  assert.equal(baselineComparison(rows,c),null);
+  cycles[0].flags=[];
+  cycles[3].flags=['measurement'];
+  assert.equal(baselineComparison(rows,c),null);
+  cycles[3].flags=['speed'];
+  d.baseline=buildBaseline([a,b,d],d);
+  delete b.baseline;
+  assert.equal(baselineComparison(rows,c),null);
+  assert.equal(baselineComparison([a,d,c],c),null);
 });

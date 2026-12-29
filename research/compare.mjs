@@ -1,3 +1,4 @@
+import { createCycleTrial } from '../js/knee-cycle-d.mjs';
 import { execFileSync } from 'node:child_process';
 import { createMeasurement, rules, angle } from '../js/measurement.mjs';
 import { readFileSync } from 'node:fs';
@@ -10,6 +11,10 @@ const modes = Object.keys(versions);
 const ratio = (a,b) => b ? a/b : null;
 
 export async function algorithm(mode, { omitHead = false } = {}) {
+  if (mode === 'D') return { rules, angle, createMeasurement: (rule, side) => {
+    if (rule !== rules.knee) throw Error('D supports only knee extension');
+    return createCycleTrial(side, {offlineWithoutHead:omitHead});
+  } };
   if (mode === 'C') return { rules, angle, createMeasurement: (rule, side, options) =>
     createMeasurement(rule, side, { ...options, offlineWithoutHead: omitHead }) };
   const source = file => execFileSync('git',['show',versions[mode]+':js/'+file],{encoding:'utf8'});
@@ -102,13 +107,16 @@ export function summarize(rows, runModes = modes) {
   return report;
 }
 
-export async function compare(root, includeVideo, adaptive = false) {
+export async function compare(root, includeVideo, adaptive = false, cycle = false) {
+  if (cycle) adaptive = true;
   const runModes = adaptive ? [...modes, 'C'] : modes;
+  if (cycle) runModes.push('D');
   const algorithms = await Promise.all(runModes.map(mode => algorithm(mode)));
   const catalog = recordings(root);
   const output = { versions, protocol:adaptive ? 'rehab24-adaptive-p1' : 'rehab24-p1', skeleton:{} };
+  if (cycle) output.protocol = 'rehab24-cycle-v1';
   for (const split of ['development','test']) {
-    for (const task of ['elbow','knee']) {
+    for (const task of cycle ? ['knee'] : ['elbow','knee']) {
       const group = catalog.filter(r=>r.split===split && r.task===task);
       const rows = group.flatMap(record=>runRecording(root,record,algorithms,undefined,runModes));
       output.skeleton[split+'-'+task] = summarize(rows,runModes);
@@ -125,7 +133,8 @@ export async function compare(root, includeVideo, adaptive = false) {
     if (data.width !== record.width || data.height !== record.height || data.frames !== 3402 ||
         data.samples.length !== 1134 || data.samples.some(([frame],i)=>frame !== i*3)) throw Error('Wrong frame grid');
     output.video = summarize(runRecording(root,record,algorithms,new Map(data.samples),runModes),runModes);
-    output.matchedSkeleton = summarize(runRecording(root,record,algorithms,undefined,runModes));
+    // Keep the archived adaptive report's A/B-only appendix byte-for-byte reproducible.
+    output.matchedSkeleton = summarize(runRecording(root,record,algorithms,undefined,runModes),cycle ? runModes : modes);
   }
   return output;
 }

@@ -1,6 +1,10 @@
-# 复行智伴 V2.2.2 · 坐位伸膝与公开数据验证
+# 复行智伴 V2.3 校赛版
 
-[打开训练原型](https://hrk20071130-beep.github.io/fuxing-zhiban/) · [版本发布](https://github.com/hrk20071130-beep/fuxing-zhiban/releases/tag/v2.2.2) · [外部验证报告](docs/V2.2.2-VALIDATION.md) · [数据来源与许可](docs/V2.2.2-SOURCES.md)
+[本地演示、实验与限制](docs/V2.3-CAMPUS.md) · [冻结方案](docs/V2.3-PROTOCOL.md) · [四算法聚合结果](research/results-campus.json)
+
+新增坐位伸膝阶段反馈、逐次复盘和[免摄像头运动分析实验室](https://hrk20071130-beep.github.io/fuxing-zhiban/#demo)。实验室使用合成动作演示，公开数据复查结果单独展示。
+
+[打开训练原型](https://hrk20071130-beep.github.io/fuxing-zhiban/) · [版本发布](https://github.com/hrk20071130-beep/fuxing-zhiban/releases/tag/v2.3.0) · [V2.2.2 外部验证报告](docs/V2.2.2-VALIDATION.md) · [数据来源与许可](docs/V2.2.2-SOURCES.md)
 
 训练端提供六项视觉动作、手工训练、自评、计划、收藏、打卡、档案和报告。坐位伸膝支持 A/B 对照、个人参考和自愿科研导出。
 
@@ -15,6 +19,8 @@ V2.2.2 发布离线研究工具与聚合结果。实验算法 C 在 UL-RED 外�
 ```sh
 preview_dir=$(mktemp -d)
 cp -R index.html styles.css js "$preview_dir/"
+mkdir "$preview_dir/research"
+cp research/results-campus.json "$preview_dir/research/"
 python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview_dir"
 ```
 
