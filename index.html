@@ -7,18 +7,18 @@
   <title>复行智伴｜居家康复训练助手</title>
   <meta name="description" content="复行智伴是居家康复训练辅助项目，提供训练记录、状态自评和趋势展示的交互演示。">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b4966'/%3E%3Cpath d='M18 32h10l5-13 7 27 5-14h6' fill='none' stroke='%23a9f2d0' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css?v=2.2.2">
+  <link rel="stylesheet" href="./styles.css?v=2.3.0">
 </head>
 <body>
 <div class="app">
   <aside class="side">
     <div class="brand"><div class="brandmark">复</div><div><strong>复行智伴</strong><small>居家康复训练助手</small></div></div>
     <nav class="nav" aria-label="主要导航">
-      <button class="active" data-view="home">今日训练</button><button data-view="assessment">状态评估</button><button data-view="library">动作库</button><button id="visionNav" data-view="vision" hidden>AI 视觉训练</button><button data-view="report">康复报告</button><button data-view="journal">训练档案</button>
+      <button class="active" data-view="home">今日训练</button><button data-view="lab" id="labNav" hidden>运动分析实验室</button><button data-view="assessment">状态评估</button><button data-view="library">动作库</button><button id="visionNav" data-view="vision" hidden>AI 视觉训练</button><button data-view="report">康复报告</button><button data-view="journal">训练档案</button>
     </nav>
   </aside>
   <main class="main">
-    <header class="top"><div><div class="eyebrow">居家康复训练辅助</div><h1 id="pageTitle">今日康复训练</h1><div class="date" id="dateText"></div></div><div class="avatar"><a href="https://github.com/hrk20071130-beep/fuxing-zhiban/blob/b11569cf75da4f7cb4fcb4a6adcdb6ce61b8178c/docs/V2.2.2-VALIDATION.md" target="_blank" rel="noopener noreferrer">V2.2.2 验证报告</a><span aria-hidden="true">复</span></div></header>
+    <header class="top"><div><div class="eyebrow">居家康复训练辅助</div><h1 id="pageTitle">今日康复训练</h1><div class="date" id="dateText"></div></div><div class="avatar"><a id="publishedReport" href="https://github.com/hrk20071130-beep/fuxing-zhiban/blob/b11569cf75da4f7cb4fcb4a6adcdb6ce61b8178c/docs/V2.2.2-VALIDATION.md" target="_blank" rel="noopener noreferrer">V2.2.2 验证报告</a><span aria-hidden="true">复</span></div></header>
     <section id="home" class="view active">
       <div class="hero">
         <article class="card today"><span class="badge" id="planStatus">待评估</span><h2>今日训练演示</h2><p id="planSummary"></p><div class="actions"><button class="primary" id="startTraining" disabled>开始演示训练</button><button class="secondary" data-go="assessment">训练前评估</button></div></article>
@@ -57,6 +57,61 @@
         <div id="libraryEmpty" hidden><p id="libraryEmptyText"></p><button class="secondary" id="libraryReset" type="button">查看全部动作</button></div>
       </article>
     </section>
+    <section id="lab" class="view">
+      <article class="card lab-panel">
+        <div class="lab-head">
+          <div><div class="eyebrow">V2.3 · 合成关键点演示</div><h2>坐位伸膝逐帧分析</h2></div>
+          <div class="tool-controls"><label>演示场景<select id="labScenario"></select></label></div>
+        </div>
+        <div class="lab-grid">
+          <div class="lab-stage">
+            <canvas id="labPose" width="720" height="590" aria-label="合成坐姿与髋膝踝连线"></canvas>
+            <span id="labPhase"></span><strong id="labAngle"></strong>
+          </div>
+          <div class="lab-signal">
+            <div class="lab-key">膝关节内角 <span>原始</span><span>滤波</span></div>
+            <canvas id="labCurve" width="840" height="330" aria-label="D 角度随时间变化，缺测处断开"></canvas>
+            <div id="labCounts" aria-label="四算法完整计次"></div>
+            <p id="labReason" role="status"></p>
+          </div>
+        </div>
+        <div class="lab-play">
+          <button type="button" class="primary" id="labPlay">播放</button>
+          <input id="labSeek" type="range" min="0" max="44" value="24" aria-label="逐帧查看">
+          <output id="labTime" for="labSeek"></output>
+          <button type="button" class="secondary" id="labReset">回到起点</button>
+        </div>
+        <div class="lab-jump" role="group" aria-label="查看合成动作关键时刻">
+          <button type="button" class="secondary" id="labFocus">查看伸展时刻</button>
+          <button type="button" class="secondary" id="labEnd">查看最终判定</button>
+        </div>
+        <p id="labTraining"></p>
+        <p class="tool-note">右侧合成骨架 · 10 Hz · 拖动可逐帧查看。图中使用实验算法 D，训练反馈来自 B。演示数据不写入训练档案。</p>
+      </article>
+      <article class="card lab-panel">
+        <div class="lab-head">
+          <div><div class="eyebrow">公开数据 · 已观察样本复查</div><h2>四算法同源对照</h2></div>
+          <div class="tool-controls">
+            <label>数据集<select id="labData"><option value="ulred">UL-RED · 坐位伸膝</option><option value="clemente">Clemente · 坐位伸膝</option><option value="rehab24">REHAB24 · 深蹲负对照</option></select></label>
+            <label>分组<select id="labSplit"><option value="test">旧留出组</option><option value="development">开发组</option></select></label>
+          </div>
+        </div>
+        <p id="labSample" class="tool-note"></p>
+        <div id="labComparison"></div>
+        <p id="labLimit"></p>
+        <details id="labAudit">
+          <summary>查看同帧误差与拒绝原因</summary>
+          <div id="labDetail"></div>
+          <p id="labMisses" hidden></p>
+        </details>
+        <details><summary>算法、来源与实验边界</summary>
+          <p>A 使用固定阈值，B 使用稳定坐姿窗口，C 使用自适应校准，D 在 C 的读数上识别局部谷底和回位。C 和 D 仅供研究。阈值均为工程参数。</p>
+          <p>UL-RED 使用 Nuitrack 和 OptiTrack 骨架，首帧对齐，设备可能存在时间差。Clemente 的三维膝角来自同一套 MediaPipe 骨架，Qualisys 仅提供小腿方向。两库按光学规则提取周期，在 ±0.7 秒内匹配峰时。REHAB24 统计误计的深蹲窗口。</p>
+          <p>各组已在开发前观察，尚需新样本验证。数据来源为 Reji 等、Clemente 等和 Černek 等。仅作非商业技术研究。</p>
+          <a href="./research/results-campus.json" download>下载本轮聚合结果 JSON</a>
+        </details>
+      </article>
+    </section>
     <section id="vision" class="view">
       <article class="card panel tool-panel">
         <h2>摄像头训练</h2>
@@ -85,13 +140,19 @@
             </div>
           </div>
         </section>
-        <label id="replayConsent" hidden><input type="checkbox" id="saveKneeReplay"> 保存本次坐位伸膝角度曲线，仅保留本机数值</label>
+        <label id="replayConsent" hidden><input type="checkbox" id="saveKneeReplay" autocomplete="off"> 保存本次坐位伸膝角度曲线，仅保留本机数值</label>
         <p id="captureTip" class="tool-note" hidden></p>
         <div class="camera-stage" id="cameraStage" hidden>
           <video muted playsinline></video><canvas aria-hidden="true"></canvas>
         </div>
         <p id="cameraStatus" role="status">摄像头已关闭。</p>
+        <section id="kneeProgress" aria-label="坐位伸膝周期" hidden>
+          <ol><li>校准</li><li>就绪</li><li>伸展</li><li>回位</li></ol>
+          <p id="kneePhaseText"></p>
+          <p id="kneeAttemptText" class="tool-note"></p>
+        </section>
         <p id="visionMetrics">角度 — · 关键点可见性 —</p>
+        <p id="visionPerformance" class="tool-note"></p>
         <p id="visionQuality" class="tool-note"></p>
         <p id="visionFeedback" role="status"></p>
         <div class="actions">
@@ -102,7 +163,8 @@
           <button id="visionStop" class="secondary" disabled>身体不适，停止训练</button>
           <button class="secondary" data-go="assessment">前往训练前评估</button>
         </div>
-        <p class="tool-note">首次启动需要联网下载模型。视频在本机处理，保存角度和计次摘要。</p>
+        <button class="secondary" id="openLastVision" data-go="report" hidden>查看本次训练报告</button>
+        <p id="networkNote" class="tool-note">首次启动需要联网下载模型。视频在本机处理，保存角度和计次摘要。</p>
       </article>
     </section>
     <section id="report" class="view">
@@ -120,6 +182,7 @@
         <p class="tool-note">导出前请核对范围。视觉摘要含自评，科研表含代号与运动数据，去除姓名后仍可能被识别。</p>
         <p id="storageStatus" role="status"></p>
         <p id="visionSummary"></p>
+        <p id="visionAttempts" hidden></p>
         <p id="visionRejections" class="tool-note"></p>
         <p id="visionTotals"></p>
         <p id="visionBaseline"></p>
@@ -127,6 +190,13 @@
           <h3>科研评估与个人基线</h3>
           <label>同侧科研记录<select id="researchRecord"></select></label>
           <p id="researchSummary"></p>
+          <details id="cycleReview">
+            <summary>逐次复盘 B 模式</summary>
+            <label><input type="checkbox" id="flaggedOnly"> 只看有提示的周期</label>
+            <div id="cycleTable" class="review-table"></div>
+            <p class="tool-note">幅度取峰值内角与当次坐姿参考之差。偏移取周期内最大值，标记还取决于持续时间。仅供核对原型规则。</p>
+          </details>
+          <div class="review-table" id="personalTrend" hidden></div>
           <p id="baselineStatus" class="tool-note"></p>
           <div class="actions">
             <button class="secondary" id="buildBaseline">建立或重建个人基线</button>
@@ -174,7 +244,8 @@
 <div class="training" id="training"><div class="training-box" role="dialog" aria-modal="true" aria-labelledby="exerciseName"><div class="training-top"><div><div class="eyebrow" id="exerciseProgress"></div><h2 id="exerciseName">坐姿屈膝</h2></div><button id="closeTraining" aria-label="保存进度并关闭">×</button></div><div class="pose"><div><strong id="repCount">0</strong><span id="counterLabel">已完成次数</span><div class="timer" id="timer">00:30</div></div></div><div id="trainStep"><div class="alert" id="exercisePrompt"></div><div class="actions"><button class="primary" id="countRep">完成一次</button><button class="secondary" id="finishEarly">提前结束</button></div></div><div id="finishStep" class="hidden"><h3 id="finishTitle">记录训练反馈</h3><div class="finish-grid"><div class="field"><label>训练后疼痛 <b><span id="postPainVal">3</span>/10</b></label><input id="postPain" type="range" min="0" max="10" value="3"></div><div class="field"><label>训练后疲劳 <b><span id="postFatigueVal">4</span>/10</b></label><input id="postFatigue" type="range" min="0" max="10" value="4"></div></div><button class="primary" id="saveTraining">保存训练记录</button></div></div></div>
 <div class="toast" id="toast" role="status">记录已保存在当前浏览器</div>
 <script src="./js/rules.js?v=2.1.0"></script>
-<script src="./js/app.js?v=2.1.0"></script>
-<script type="module" src="./js/vision.mjs?v=2.1.0"></script>
+<script src="./js/app.js?v=2.3.0"></script>
+<script type="module" src="./js/vision.mjs?v=2.3.0"></script>
+<script type="module" src="./js/lab.mjs?v=2.3.0"></script>
 </body>
 </html>

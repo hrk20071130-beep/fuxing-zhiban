@@ -1,10 +1,11 @@
+import { createKneeFeedback, describeAttempts } from './knee-feedback.mjs?v=2.3.0';
 import { createGuidance } from './guidance.mjs?v=2.1.0';
-import { createCamera } from './camera.mjs?v=2.1.0';
+import { createCamera } from './camera.mjs?v=2.3.0';
 import { createMeasurement, flagLabels, rules } from './measurement.mjs?v=2.1.0';
 
 import { createReplay, drawReplay, replayCsv, retainedReplays } from './replay.mjs?v=2.1.0';
 import { createPairedMeasurement, csvLine, openRecords, removeResearch, researchCsv, sessionSummary } from './research.mjs?v=2.1.0';
-import { baselineComparison, buildBaseline, comparable } from './baseline.mjs?v=2.1.0';
+import { baselineComparison, buildBaseline, comparable, personalTrend } from './baseline.mjs?v=2.3.0';
 
 const byId = id => document.getElementById(id);
 const exercise = byId('visionExercise');
@@ -12,6 +13,9 @@ const side = byId('visionSide');
 const facing = byId('visionFacing');
 const saveReplay = byId('saveKneeReplay');
 let replayRows = [];
+const progress = byId('kneeProgress');
+const openLast = byId('openLastVision');
+saveReplay.checked = false;
 const calibrate = byId('visionCalibrate');
 const qualityText = byId('visionQuality');
 const stage = byId('cameraStage');
@@ -82,11 +86,14 @@ function onState(message, running) {
 }
 
 function clearMeasurement() {
+  session?.observer?.interrupt();
+  progress.hidden = true;
   session?.measurement.interrupt();
   metrics.textContent = '角度 — · 关键点可见性 —';
   lastCycleFeedback = '';
   feedback.textContent = '';
   qualityText.textContent = '';
+  byId('visionPerformance').textContent = '';
   window.speechSynthesis?.cancel();
 }
 
@@ -102,9 +109,23 @@ function onFrame(points, aspect, time, frameState) {
     pauseCamera('自评状态变化，摄像头已关闭。');
     return;
   }
+  byId('visionPerformance').textContent = frameState?.fps ?
+    '实际采样 '+frameState.fps.toFixed(1)+' 帧/秒 · 平均模型推理 '+frameState.inferenceMs.toFixed(1)+' 毫秒' : '';
   const { measurement } = session;
   const result = measurement.sample(points, aspect, time, frameState?.stalled);
   session.replay?.sample(result, time);
+  if (session.observer) {
+    const view = session.observer.sample(result);
+    progress.hidden = false;
+    const next = progress.querySelectorAll('li')[view.step];
+    if (!next.hasAttribute('aria-current')) {
+      progress.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      next.setAttribute('aria-current','step');
+    }
+    byId('kneePhaseText').textContent = view.text;
+    byId('kneeAttemptText').textContent = describeAttempts(session.observer.tally);
+    if (result.cycleId != null) lastCycleFeedback = '';
+  }
   if (status.textContent !== result.message) status.textContent = result.message;
   const stats = measurement.stats;
   const rule = rules[session.exercise];
@@ -155,6 +176,7 @@ start.onclick = () => {
     const paired = knee && consent.checked;
     if (paired && !byId('device').reportValidity()) return;
     session = { exercise: exercise.value, side: side.value, before: currentAssessment(), mode,
+      observer: knee && mode === 'B' ? createKneeFeedback() : null,
       measurement: paired ? createPairedMeasurement(side.value,mode) :
         createMeasurement(rules[exercise.value],side.value,{mode}),
       replay: knee && saveReplay.checked ? createReplay() : null,
@@ -162,11 +184,12 @@ start.onclick = () => {
         recordingDeviceCategory: byId('device').value, deviceCode: byId('deviceCode').value.trim(),
         captureCondition: byId('condition').value, facing: facing.value } : {} };
   }
+  openLast.hidden = true;
   camera.start({ facingMode: facing.value });
 };
 consent.onchange = updateControls;
 exercise.onchange = () => {
-  consent.checked = false;
+  consent.checked = saveReplay.checked = false;
   updateControls();
 };
 calibrate.onclick = () => {
@@ -179,6 +202,7 @@ pause.onclick = () => pauseCamera('已暂停，摄像头已关闭。');
 
 function saveSession(reason) {
   const stats = session?.measurement.stats;
+  session?.observer?.interrupt('unfinished');
   camera.stop();
   onState('摄像头已关闭。', false);
   if (!stats?.frames) { session = null; updateControls(); return; }
@@ -190,12 +214,17 @@ function saveSession(reason) {
     row.angleConvention = 'hip-knee-ankle-inner-2d-deg';
     row.sampleProtocolId = 'knee-p1';
   }
+  if (session.observer) row.attempts = {...session.observer.tally};
+  researchSelector.value = '';
   records = [...records,row];
   const withReplay = records.filter(item => item.replay && item.dataSource !== 'synthetic');
   for (const item of withReplay.slice(0, Math.max(0, withReplay.length - retainedReplays))) delete item.replay;
   const persisted = store.write(records);
   storageStatus.textContent = persisted ? '' : '存储空间不足、存储受限或其他标签页已修改数据。离开前请导出本页记录。';
-  consent.checked = false;
+  consent.checked = saveReplay.checked = false;
+  byId('reportExercise').value = row.exercise;
+  byId('reportSide').value = row.side;
+  openLast.hidden = reason !== 'finished';
   byId('participant').value = '';
   byId('deviceCode').value = '';
   session = null;
@@ -214,7 +243,10 @@ stop.onclick = () => {
 document.addEventListener('rehab:navigate', event => {
   visible = event.detail === 'vision';
   if (!visible && session) saveSession('left');
-  if (!visible) consent.checked = false;
+  if (!visible) {
+    consent.checked = saveReplay.checked = false;
+    openLast.hidden = true;
+  }
   if (event.detail === 'report') renderReport();
   updateControls();
 });
@@ -260,6 +292,9 @@ function renderReport() {
     ' · ' + activity(last) + (held ? ' · 最长连续 ' + seconds(last.bestHoldMs) + ' 秒' :
       ' · 通过原型规则 ' + (last.reps ? last.clean + '/' + last.reps : '暂无完整周期')) +
     ' · 可用帧 ' + quality(last) + '% · ' + formatFlags(last.flags,last) : '该动作和侧别暂无摄像头记录。';
+  const attempts = describeAttempts(last?.attempts);
+  byId('visionAttempts').hidden = !attempts;
+  byId('visionAttempts').textContent = attempts;
   byId('visionRejections').textContent = formatRejected(last?.rejected);
   const history = rows.slice(0,-1).filter(row => row.usable && quality(row) >= 70 &&
     (row.exercise !== 'knee' || (row.mode === last.mode && row.algorithmVersion === last.algorithmVersion &&
@@ -311,17 +346,85 @@ let researchRows = [];
 const currentResearch = () => researchRows.find(row => row.sessionId === researchSelector.value);
 
 function renderResearch(rows) {
+  const prior = researchSelector.value;
   researchRows = rows.filter(row => row.research).reverse();
   byId('researchReport').hidden = !researchRows.length;
   researchSelector.replaceChildren(...researchRows.map(row => new Option(
     new Date(row.time).toLocaleString('zh-CN') + ' · ' + row.mode + ' · ' +
     (row.anonymousParticipantId || '未填代号') + ' · ' + row.recordingDeviceCategory + ' ' + row.deviceCode, row.sessionId)));
+  if (researchRows.some(r=>r.sessionId===prior)) researchSelector.value = prior;
   showResearch();
+}
+
+function renderCycles() {
+  const panel = byId('cycleTable');
+  panel.replaceChildren();
+  const cycles = currentResearch()?.research.B?.cycles ?? [];
+  const indexed = cycles.map((cycle,i)=>({cycle,n:i+1})).filter(({cycle})=>
+    !byId('flaggedOnly').checked || cycle.flags?.length);
+  if (!indexed.length) {
+    panel.textContent = cycles.length ? '本次没有带提示的完整周期。' : '本次没有完整周期。';
+    return;
+  }
+  const table = document.createElement('table');
+  table.createCaption().textContent = '显示 '+indexed.length+' / '+cycles.length+' 个完整周期';
+  const header = table.createTHead().insertRow();
+  for (const name of ['序号','峰值内角','幅度','时长','躯干偏移','大腿偏移','原型判定']) {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = name;
+    header.append(th);
+  }
+  const deg = value=>Number.isFinite(value) ? value.toFixed(1)+'°' : '—';
+  const body = table.createTBody();
+  for (const {cycle:c,n} of indexed) {
+    const tr = body.insertRow();
+    const flags = c.flags?.map(key=>flagLabels[key] ?? key).join('、');
+    for (const value of [n,deg(c.peakInnerDeg),deg(c.excursionDeg),
+      Number.isFinite(c.durationMs) ? seconds(c.durationMs)+' 秒' : '—',
+      deg(c.trunkDeviationMaxDeg),deg(c.thighDeviationMaxDeg),flags || (c.flags ? '通过' : '—')]) {
+      tr.insertCell().textContent = value;
+    }
+  }
+  panel.append(table);
+}
+byId('flaggedOnly').onchange = renderCycles;
+
+function renderPersonalTrend(row) {
+  const panel = byId('personalTrend');
+  const sessions = personalTrend(records,row);
+  panel.replaceChildren();
+  panel.hidden = sessions.length < 2;
+  if (panel.hidden) return;
+  const table = document.createElement('table');
+  table.createCaption().textContent = '同条件 B 模式 · 最近合格会话';
+  const header = table.createTHead().insertRow();
+  for (const name of ['日期','通过周期','幅度中位数','幅度波动 MAD','时长中位数','往返估算速度']) {
+    const cell = document.createElement('th');
+    cell.textContent = name;
+    header.append(cell);
+  }
+  const body = table.createTBody();
+  for (const s of sessions) {
+    const tr = body.insertRow();
+    for (const value of [new Date(s.time).toLocaleString('zh-CN'), s.count, s.amplitude.toFixed(1)+'°',
+      s.dispersion.toFixed(1)+'°',seconds(s.duration)+' 秒',s.speed.toFixed(1)+'°/秒']) tr.insertCell().textContent = value;
+  }
+  const note = document.createElement('p');
+  note.className = 'tool-note';
+  note.textContent = '波动为幅度中位绝对偏差。往返速度取各周期两倍幅度除以时长的中位数。';
+  panel.append(table,note);
 }
 
 function showResearch() {
   const row = currentResearch();
-  if (!row) return;
+  byId('flaggedOnly').checked = false;
+  renderCycles();
+  if (!row) {
+    for (const id of ['researchSummary','baselineStatus','personalTrend']) byId(id).replaceChildren();
+    return;
+  }
+  renderPersonalTrend(row);
   const { A, B, truncated } = row.research;
   byId('researchSummary').textContent = [A,B].map((stats,i) =>
     (i ? 'B' : 'A') + ' 完整 ' + stats.reps + ' 次，通过 ' + stats.clean + ' 次，全程可用 ' + quality(stats) + '%'
@@ -334,8 +437,8 @@ function showResearch() {
     '基线建于 ' + saved.createdAt.slice(0,10) + '，取自 ' + saved.sessionIds.length + ' 次会话的 ' +
     saved.cycles + ' 个合格周期。幅度中位数 ' + saved.excursionDeg.toFixed(1) + '°，中位绝对偏差 ' +
     saved.madDeg.toFixed(1) + '°，时长中位数 ' + seconds(saved.durationMs) + ' 秒。' : '') +
-    (comparison ? '本次完整周期幅度中位数相差 ' + comparison.difference.toFixed(1) + '°。' :
-      '暂不可评价。需填写相同参与者和设备代号，使用相同机位与侧别，至少两次 B 会话各有三个通过周期，全程良好帧至少 85%。基线来源会话不与自身比较。');
+    (comparison ? '本次合格周期幅度中位数相差 ' + comparison.difference.toFixed(1) + '°。' :
+      '暂不比较。基线需要至少两次同条件 B 会话，参与者和设备代号必填。每次须正常结束、未截断，至少 3 个合格周期，全程良好帧和活动可用帧均不低于 85%。仅比较基线来源之后、符合条件且无测量警告的会话。');
 }
 
 function saveChanges(next) {
@@ -351,7 +454,7 @@ researchSelector.onchange = showResearch;
 byId('buildBaseline').onclick = () => {
   const row = currentResearch();
   const baseline = buildBaseline(records,row);
-  if (!baseline || !confirm('确认使用同条件下 ' + baseline.sessionIds.length +
+  if (!baseline || !confirm('确认使用截至所选记录的同条件 ' + baseline.sessionIds.length +
     ' 次会话建立个人基线？这将替换该条件的已有基线。')) return;
   const next = records.map(item => {
     if (!comparable(item,row)) return item;
@@ -422,11 +525,12 @@ byId('kneeReplayExport').onclick = () => {
 
 byId('reportExercise').onchange = byId('reportSide').onchange = renderReport;
 byId('visionExport').onclick = () => {
-  const heading = '日期,时间UTC,来源,动作,侧别,结束原因,计次,通过原型规则,最小角度,最大角度,可用帧,总检测帧,幅度,速度,可能肢段摆动,训练前疼痛,训练前疲劳,疑似躯干代偿,未通过测量原因,累计保持秒,最长连续保持秒,算法,算法版本,活动可用帧,活动检测帧,侧位或投影证据不足';
+  const heading = '日期,时间UTC,来源,动作,侧别,结束原因,计次,通过原型规则,最小角度,最大角度,可用帧,总检测帧,幅度,速度,可能肢段摆动,训练前疼痛,训练前疲劳,疑似躯干代偿,未通过测量原因,累计保持秒,最长连续保持秒,算法,算法版本,活动可用帧,活动检测帧,侧位或投影证据不足,B幅度不足未计次,B追踪中断未计次,B暂停或重建未计次,B结束未回位';
   const lines = selected().map(row => csvLine([row.day,row.time,row.source,row.exercise,row.side,row.reason,
     row.reps,row.clean,row.min,row.max,row.usable,row.frames,row.mode === 'B' && !row.target ? null : row.flags.amplitude,row.flags.speed,
     row.flags.compensation,row.before.pain,row.before.fatigue,row.flags.torso ?? '',formatRejected(row.rejected),rules[row.exercise].hold ? seconds(row.holdMs) : '',
-    rules[row.exercise].hold ? seconds(row.bestHoldMs) : '',row.mode ?? '旧版',row.algorithmVersion,row.activeUsableFrames,row.activeFrames,row.flags.measurement]));
+    rules[row.exercise].hold ? seconds(row.bestHoldMs) : '',row.mode ?? '旧版',row.algorithmVersion,row.activeUsableFrames,row.activeFrames,row.flags.measurement,
+    row.attempts?.short,row.attempts?.signal,row.attempts?.interrupted,row.attempts?.unfinished]));
   downloadCsv([heading,...lines].join('\r\n'), '复行智伴-视觉训练.csv');
 };
 

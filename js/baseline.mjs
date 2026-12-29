@@ -17,12 +17,24 @@ function eligible(row, limits) {
     row.activeUsableFrames / row.activeFrames >= limits.coverage;
 }
 
+function throughSelection(rows, selected) {
+  // Local records are append-only. Use both save order and UTC when available.
+  const index = selected?.time == null ? -1 : rows.findIndex(row=>row.sessionId && row.sessionId===selected?.sessionId);
+  const cutoff = Date.parse(selected?.time);
+  return (index < 0 ? rows : rows.slice(0,index+1)).filter(row=>
+    selected?.time == null || Date.parse(row.time) <= cutoff);
+}
+
+function qualifiedCycles(row) {
+  return (row.research.B?.cycles ?? []).filter(c=>c.flags?.length===0 &&
+    c.qualityCoverage===1 && Number.isFinite(c.excursionDeg) && Number.isFinite(c.durationMs) && c.durationMs>0);
+}
+
 export function buildBaseline(rows, selected, limits = baselineLimits) {
   const candidates = new Map();
-  for (const row of rows) {
+  for (const row of throughSelection(rows,selected)) {
     if (!comparable(row,selected) || !eligible(row,limits) || !row.sessionId) continue;
-    const cycles = row.research.B.cycles.filter(cycle => cycle.flags.length === 0 &&
-      cycle.qualityCoverage === 1 && Number.isFinite(cycle.excursionDeg) && cycle.durationMs > 0);
+    const cycles = qualifiedCycles(row);
     if (cycles.length >= limits.cycles) candidates.set(row.sessionId,{row,cycles});
   }
   if (candidates.size < limits.sessions) return null;
@@ -38,10 +50,29 @@ export function buildBaseline(rows, selected, limits = baselineLimits) {
 }
 
 export function baselineComparison(rows, row) {
-  if (!row || !eligible(row,baselineLimits)) return null;
+  if (!row?.sessionId || !eligible(row,baselineLimits)) return null;
   const baseline = rows.find(item => item.baseline && comparable(item,row))?.baseline;
-  if (!baseline || baseline.sessionIds.includes(row.sessionId) ||
-      !row.research.B.cycles.length || row.research.B.cycles.some(c => c.flags.includes('measurement'))) return null;
-  const excursion = median(row.research.B.cycles.map(c => c.excursionDeg));
+  if (!baseline || !Array.isArray(baseline.sessionIds) || baseline.sessionIds.includes(row.sessionId)) return null;
+  const prior = throughSelection(rows,row);
+  if (!baseline.sessionIds.every(id=>prior.some(item=>item.sessionId===id && comparable(item,row) &&
+      item.research && (row.time == null || Date.parse(item.time)<Date.parse(row.time))))) return null;
+  const cycles = qualifiedCycles(row);
+  if (cycles.length < baselineLimits.cycles || row.research.B.cycles.some(c=>c.flags?.includes('measurement'))) return null;
+  const excursion = median(cycles.map(c=>c.excursionDeg));
   return { baseline, excursion, difference: excursion - baseline.excursionDeg };
+}
+
+// Only comparable sessions and complete, unflagged cycles contribute to personal trends.
+export function personalTrend(rows, selected) {
+  const sessions = new Map();
+  for (const row of rows) {
+    if (!comparable(row,selected) || !eligible(row,baselineLimits) || !row.sessionId) continue;
+    const cycles = qualifiedCycles(row);
+    if (cycles.length < baselineLimits.cycles) continue;
+    const amplitudes = cycles.map(c=>c.excursionDeg);
+    sessions.set(row.sessionId,{time:row.time, count:cycles.length, amplitude:median(amplitudes),
+      dispersion:mad(amplitudes), duration:median(cycles.map(c=>c.durationMs)),
+      speed:median(cycles.map(c=>2*c.excursionDeg*1000/c.durationMs))});
+  }
+  return [...sessions.values()].sort((a,b)=>new Date(b.time)-new Date(a.time)).slice(0,6);
 }

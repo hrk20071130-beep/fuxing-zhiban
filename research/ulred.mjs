@@ -8,7 +8,7 @@ import { algorithm, errors } from './compare.mjs';
 import { matchCount } from './clemente.mjs';
 import { innerAngle } from './rehab24.mjs';
 
-const modes = ['A', 'B', 'C'];
+const legacyModes = ['A', 'B', 'C'];
 const ratio = (a,b) => b ? a/b : null;
 const names = { Head:0, LShoulder:11, RShoulder:12, LHip:23, RHip:24,
   LKnee:25, RKnee:26, LAnkle:27, RAnkle:28 };
@@ -35,7 +35,7 @@ export function parseAMC(text, scale) {
   return frames;
 }
 
-function project(frames) {
+export function project(frames) {
   let dx = 0, dz = 0;
   for (const p of frames.slice(0,30)) {
     if (!p[23] || !p[24]) continue;
@@ -80,7 +80,7 @@ export function opticalPeaks(samples) {
   return peaks;
 }
 
-function trial(input,marker,side,apis,planned,diagnose) {
+function trial(input,marker,side,apis,planned,diagnose,modes) {
   const ids = apis[0].rules.knee.joints[side].slice(0,3);
   const reference = marker.map(p=>opticalSample(...ids.map(id=>p[id])));
   const peaks = opticalPeaks(reference);
@@ -109,7 +109,7 @@ function trial(input,marker,side,apis,planned,diagnose) {
   }))};
 }
 
-function summarize(trials) {
+function summarize(trials,modes) {
   const frames = trials.flatMap(t=>t.frames);
   const active = frames.filter(f=>f.active);
   const common = frames.filter(f=>f.results.every(r=>Number.isFinite(r.value)));
@@ -144,14 +144,15 @@ function summarize(trials) {
   return output;
 }
 
-export async function run(root) {
+export async function run(root,cycle = false) {
+  const modes = cycle ? [...legacyModes,'D'] : legacyModes;
   for (const file of ['js/measurement.mjs','js/knee-assessment.mjs']) {
     if (!readFileSync(new URL('../'+file, import.meta.url)).equals(
       execFileSync('git',['show','1659125:'+file]))) throw Error('Changed C baseline');
   }
   const manifest = readFileSync(join(root,'ulred-sha256.json'));
   const hashes = JSON.parse(manifest);
-  const output = {protocol:'ulred-v1',manifestSHA256:createHash('sha256').update(manifest).digest('hex')};
+  const output = {protocol:cycle ? 'ulred-cycle-v1' : 'ulred-v1',manifestSHA256:createHash('sha256').update(manifest).digest('hex')};
   const apis = await Promise.all(modes.map(m=>algorithm(m)));
   for (const [split,people] of [['development',[1,2,3,4,5]],['test',[6,7,8,9,10]]]) {
     const trials = [];
@@ -168,11 +169,11 @@ export async function run(root) {
         const depth = load('marker-less',.001);
         durationGaps.push(Math.abs(marker.length/250-depth.length/30));
         const input = project(depth);
-        for (const side of ['left','right']) trials.push(trial(input,marker,side,apis,rep,split==='development'));
+        for (const side of ['left','right']) trials.push(trial(input,marker,side,apis,rep,split==='development',modes));
       }
     }
     output[split] = {people:people.length,recordings:durationGaps.length,
-      maxDurationGapSeconds:Math.max(...durationGaps),...summarize(trials)};
+      maxDurationGapSeconds:Math.max(...durationGaps),...summarize(trials,modes)};
     if (split === 'development') {
       const peakStates = {};
       for (const state of trials.flatMap(t=>t.peakStates)) peakStates[state] = (peakStates[state] ?? 0)+1;
